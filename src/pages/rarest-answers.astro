@@ -6,12 +6,14 @@
 import AnswerLobby from '~/components/home/AnswerLobby.astro';
 import LocaleLayout from '~/components/layout/LocaleLayout.astro';
 import {
+  HUB_HEADING,
   HUB_PATH,
   HUB_TITLE,
   answerAbsolute,
   getPrompts,
   hubDescription,
 } from '~/components/answers/prompts';
+import { rarestKeywordAnchor } from '~/config/trending-prompts';
 import { defaultLocale, locales } from '~/i18n/routing';
 import { getUi } from '~/i18n/ui';
 import { pageTitle, simpleBreadcrumbJsonLd, urlListJsonLd } from '~/lib/seo';
@@ -26,9 +28,9 @@ const description =
     : `Rarest answers for ${prompts.length} prompts and ${answerCount.toLocaleString('en-US')} accepted names. Each card shows the least-viewed Wikipedia or Wiktionary article in that set, not what players typed.`;
 const alternates = languageAlternates(() => HUB_PATH, locales);
 const list = urlListJsonLd({
-  name: HUB_TITLE,
+  name: HUB_HEADING,
   items: prompts.map((prompt) => ({
-    title: prompt.question,
+    title: rarestKeywordAnchor(prompt.nounPhrase || prompt.nounTitle),
     url: answerAbsolute(prompt.slug),
   })),
 });

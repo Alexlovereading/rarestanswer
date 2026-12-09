@@ -11,6 +11,7 @@ import {
   type PromptSeo,
   type SeoAnswer,
 } from './copy';
+import { answerRankId } from './prompts';
 
 interface Props {
   prompt: PromptSeo;
@@ -115,7 +116,7 @@ function sourceLinks(answer: SeoAnswer, measured: ReturnType<typeof measureKind>
       <tbody>
         {
           rows.map((row) => (
-            <tr class="answer-ranking__row border-b border-border last:border-0" data-tier={row.unranked ? 3 : row.answer.tier}>
+            <tr id={row.rank === null ? undefined : answerRankId(row.rank)} class="answer-ranking__row border-b border-border last:border-0" data-tier={row.unranked ? 3 : row.answer.tier}>
               <td class="px-3 py-2 tabular-nums text-muted-foreground" data-rank={row.rank ?? undefined}>
                 {row.rank ?? '—'}
               </td>

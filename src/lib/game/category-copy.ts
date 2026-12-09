@@ -11,6 +11,7 @@ import { fileURLToPath } from 'node:url';
 import { CATEGORY_LABELS, isCategoryKey, type CategoryKey } from './categories';
 import { isPromptIndexEntry } from './prompts';
 import { readClientPrompt } from './load-prompts';
+import { pageviewWindowLabel } from '~/components/answers/player-copy';
 import { TIMER_MS } from './score';
 import { TIERS } from './types';
 
@@ -73,7 +74,6 @@ export interface TextLink {
 /** Lobby copy stays in this build-only module, outside the game bundle. */
 export const LOBBY = {
   world: 'The Rarity Observatory',
-  dailyLead: 'Every correct answer is a star. Find the unexpected, and make yours shine brighter.',
   unlimitedLead:
     'The sky is full of possibilities. Deal a fresh round and keep searching for a rare find.',
   heroCaption: 'A whole sky of rare possibilities.',
@@ -86,8 +86,7 @@ export const LOBBY = {
   categoryNote: 'Eight categories. Follow your curiosity, or play to your strengths.',
   spotlightKicker: 'From the real answer collection',
   spotlightTitle: 'Rare finds',
-  spotlightNote:
-    'Actual rarest answers in these sets. The rankings use pageviews, not player guesses.',
+  spotlightNote: `Names here are the least-viewed ranked answers in each set: English Wikipedia or Wiktionary pageviews for ${pageviewWindowLabel()}, or stored popularity when that is the source. Not population, objective rarity, or how often players choose them.`,
   spotlightLink: 'See the ranking',
   howKicker: 'Ready in three moves',
   howTitle: 'How it works',
@@ -104,7 +103,7 @@ export const LOBBY = {
   prompts: 'prompts',
   answers: 'accepted answers',
   points: 'points',
-  rarest: 'Rarest answer',
+  rarest: 'Fewest pageviews',
   categoryRound: 'Category round',
   catalog: 'The prompt collection',
   closeKicker: 'Nova saved you a place',
@@ -183,10 +182,8 @@ export const NEIGHBOR_CLOSE: readonly NeighborRun[] = [
   { text: '.' },
 ];
 
-export const HOME_WHAT: readonly string[] = [
-  'The Rarest Answer game is free daily trivia in the browser. Each prompt has many correct answers. You guess the rarest answer you can still defend, because the rarest answer wins the points. A rare answer game still scores a common guess. It just scores less. Finding rare answers means staying inside the set.',
-  'There is no account. The daily round is one shared set for your local date, saved in this browser, and it resets at local midnight. Unlimited play and each category page deal extra rounds that do not move the streak.',
-];
+export const HOME_ROUND =
+  'No account is needed. Everyone playing on the same local date gets the same daily prompts. Your round is saved in this browser and resets at local midnight. Unlimited and category rounds don’t affect your daily streak.';
 
 export const HOME_TIPS =
   'Finding rare answers means skipping the famous name when you still have a legal one. A guess the list does not accept scores nothing, and a common legal answer still beats a blank. Save Spotlight for a specific answer you can defend. The guides below are the long version.';

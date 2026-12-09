@@ -760,7 +760,7 @@ parity 由 `tests/tutorials.test.ts` 钉死。路由：`/landing/tutorials/`（h
 #### FAQ 页（`/faq`，v0.2 新增）
 - **title**：`home.faq.title`。
 - **JSON-LD**：`FAQPage`（从 `home.faq.items` 构造）。
-  > ⚠️ **2026-05-07 起 Google 已废弃 FAQ 富媒体结果**（SERP 折叠不再产生）。但 `FAQPage` schema 仍建议保留——AI Overviews 与其他 AI 爬虫会解析它来理解问答结构。详见 [§8.6 Schema 状态](#86-结构化数据-schema-状态2026)。
+  > **2026-05-07 起 Google 已废弃 FAQ 富媒体结果**；可见 FAQ 可以保留。若保留 `FAQPage` 标记，其问答必须与可见内容一致；Google AI 概览不要求额外标记。详见 [§8.6 Schema 状态](#86-结构化数据-schema-状态2026)。
 
 #### 列表页
 - **title**：`${overviewTitle} — ${site.name}` 或 fallback `${ContentType 大写} — ${site.name}`。
@@ -776,6 +776,13 @@ parity 由 `tests/tutorials.test.ts` 钉死。路由：`/landing/tutorials/`（h
 - **JSON-LD**：
   - `Article`：headline/description/image/datePublished/dateModified/author/publisher。
   - `BreadcrumbList`：首页 → 分类 → 本篇。
+
+#### Rarest Answer 站点 SEO（2026-12-08）
+- `/` 是玩法词主入口：标题、H1 和首屏解释免费每日玩法与稀有度得分，正文自然使用 `rarest answer wins`；小屏主按钮在阵容和统计之前。所有 `/answers/*` 详情页通过 `Play Rarest Answer Game` 直接链回 `/`。
+- 答案页标题/摘要由 `src/components/answers/copy.ts` 从答案数据生成。标题突出稀有度排名，高展示页优先显示搜索主题；摘要先给最稀有选项（无数据时不称其为最稀有），再说明排名与备选。首屏显示答案导语，并可直跳排名表。
+- 仅 30 篇精选答案页保持可索引并进入 sitemap（`src/config/indexable-answers.ts`）；其余仍可访问并保留 `noindex, follow`。精选页的 `ItemList` 与可见排名表一致，不纳入未排名答案；`FAQPage` 只标记页面首条题材专属问答，不承诺 Google 富结果。
+- 答案页说明发布者、可核对的来源和统计窗口、题内稀有度与分数的关系，以及答案表用于查验游戏结果；附数据更正入口和方法链接。页面浏览量不是玩家作答频率，也不表示物种濒危程度。
+- `/answers/great-ape-species/` 只列现生大猿（great apes）；`/answers/ape-species/` 同时涵盖现生大猿、长臂猿及部分化石猿类。广义页标题括号写明 great apes are included，避免被读成排除现生大猿。两页保留各自 canonical 和 sitemap URL，并通过主题链接互相说明适用范围。
 
 ### 8.3 sitemap 生成规则（关键！）
 
@@ -852,7 +859,7 @@ export async function GET() {
 | `Organization` | ✅ 有效 | ✅ 全站（BaseLayout） | 品牌实体识别、知识面板 |
 | `WebSite` + `SearchAction` | ✅ 有效 | ✅ 首页 | 站内搜索框功能 |
 | `ItemList` | ✅ 有效 | ✅ 列表页 | 分类下文章的结构化列表 |
-| `FAQPage` | ⚠️ 富媒体**已废弃**（2026-05-07） | ✅ `/faq` 保留 | SERP 折叠不再产生，但 AI 爬虫仍解析；保留对 AI Overviews 有价值 |
+| `FAQPage` | 富媒体**已废弃**（2026-05-07） | 本站精选答案页保留题材专属问答标记 | 若使用，问答须与可见内容一致；不是 AI 概览的资格要求 |
 | `HowTo` | ⚠️ 基本失效 | ❌ 不实施 | 多数场景不再产生富媒体结果 |
 
 **实施优先级**（按 ROI 排序）：

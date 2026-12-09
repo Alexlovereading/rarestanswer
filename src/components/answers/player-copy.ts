@@ -179,6 +179,21 @@ export function measureKind(source: string): MeasureKind {
   return 'stored';
 }
 
+/** Full month range from VIEW_START..VIEW_END, such as "November 2025–October 2026". */
+export function pageviewWindowLabel(): string {
+  return viewBounds().label;
+}
+
+/** Compact form of the same window, such as "Nov 2025–Oct 2026". */
+export function pageviewWindowShort(): string {
+  const bounds = viewBounds();
+  const short = (ymd: string) => {
+    const full = formatMonth(ymd);
+    return `${full.slice(0, 3)} ${full.slice(-4)}`;
+  };
+  return `${short(bounds.start)}–${short(bounds.end)}`;
+}
+
 /** Exact label used on every Wikipedia or Wiktionary figure this page owns. */
 export function measureLabel(source: string): string {
   const kind = measureKind(source);
@@ -784,8 +799,11 @@ function faqNoun(question: string): string {
   );
 }
 
-/** First FAQ. The rarest name and tier come from the ranked rows. */
-function rarestQuestion(question: string, answers: readonly Answer[]): PlayerFaq {
+export const NOT_A_BROADER_RANK =
+  'That count is not population, an objective rarity ranking, or how often players choose it.';
+
+/** First FAQ. The name is the least-viewed ranked candidate in this prompt's window, not a broader rank. */
+function rarestQuestion(question: string, source: string, answers: readonly Answer[]): PlayerFaq {
   const noun = faqNoun(question);
   const asked = `What is the rarest ${noun}?`;
   const ranked = byRarity(answers);
@@ -793,26 +811,36 @@ function rarestQuestion(question: string, answers: readonly Answer[]): PlayerFaq
   if (!top) {
     return {
       question: asked,
-      answer: `None. No accepted answer has an English Wikipedia article, so none is ranked as the rarest ${noun}.`,
+      answer: `None. No accepted answer has an English Wikipedia article, so none is ranked among this question's candidates.`,
     };
   }
   const cluster = ranked.filter((answer) => answer.rarity === top.rarity);
+  const kind = measureKind(source);
+  const window = pageviewWindowLabel();
+  const place = kind === 'wiktionary' ? 'English Wiktionary' : 'English Wikipedia';
   if (cluster.length === 1) {
-    return {
-      question: asked,
-      answer: `${top.name} (${tierPoints(top.tier)}) is the rarest ${noun} on this list.`,
-    };
+    const fact =
+      kind === 'stored'
+        ? `${top.name} (${tierPoints(top.tier)}) has the lowest stored popularity among this question's ranked candidates.`
+        : `${top.name} (${tierPoints(top.tier)}) has the fewest ${place} pageviews among this question's ranked candidates for ${window}.`;
+    return { question: asked, answer: `${fact} ${NOT_A_BROADER_RANK}` };
   }
   const shown = cluster.slice(0, 3).map((answer) => `${answer.name} (${tierPoints(answer.tier)})`);
   const more = cluster.length > 3 ? `, plus ${cluster.length - 3} more` : '';
-  return {
-    question: asked,
-    answer: `${joinNames(shown)}${more} tie as the rarest ${noun} on this list.`,
-  };
+  const fact =
+    kind === 'stored'
+      ? `${joinNames(shown)}${more} tie for the lowest stored popularity among this question's ranked candidates.`
+      : `${joinNames(shown)}${more} tie for the fewest ${place} pageviews among this question's ranked candidates for ${window}.`;
+  return { question: asked, answer: `${fact} ${NOT_A_BROADER_RANK}` };
 }
 
-function withRarestQuestion(question: string, answers: readonly Answer[], faq: readonly PlayerFaq[]): PlayerFaq[] {
-  const item = rarestQuestion(question, answers);
+function withRarestQuestion(
+  question: string,
+  source: string,
+  answers: readonly Answer[],
+  faq: readonly PlayerFaq[],
+): PlayerFaq[] {
+  const item = rarestQuestion(question, source, answers);
   const key = normalize(item.question);
   if (!key || faq.some((entry) => normalize(entry.question) === key)) return faq.slice();
   return [item, ...faq];
@@ -1056,6 +1084,7 @@ export function buildPlayerCopy(input: {
     guide: rotated.map((key) => parts[key]).filter((paragraph) => paragraph.trim().length > 0),
     faq: withRarestQuestion(
       input.question,
+      input.source,
       answers,
       applyFaqOverrides(
         input.slug,

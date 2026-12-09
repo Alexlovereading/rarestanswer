@@ -6,19 +6,23 @@
 
 import { siteUrl } from '~/config/site';
 import { defaultLocale } from '~/i18n/routing';
+import { getUi } from '~/i18n/ui';
 import type { Answer, CategoryKey, Prompt } from '~/lib/game/types';
 import { absoluteUrl, homeUrl, localizePath } from '~/lib/url';
+import { urlListJsonLd } from '~/lib/seo';
 import {
   CATEGORY_ORDER,
   comparePromptSeo,
   derivePromptSeo,
   ensureUniquePromptMeta,
+  rankedAnswers,
   selectRelated,
   type PromptInput,
   type PromptSeo,
 } from './copy';
 
 export {
+  HUB_HEADING,
   HUB_TITLE,
   categoryLabel,
   categoriesIn,
@@ -59,6 +63,28 @@ export function answerPath(slug: string): string {
 
 export function answerAbsolute(slug: string): string {
   return absoluteUrl(`/answers/${slug}`, defaultLocale);
+}
+
+export function answerRankId(rank: number): string {
+  return `answer-rank-${rank}`;
+}
+
+/** Same order and entries as the visible ranked rows; accepted-only names are unranked. */
+export function answerRankingJsonLd(prompt: PromptSeo) {
+  const ranked = rankedAnswers(prompt.answers);
+  if (ranked.length === 0) return undefined;
+  const url = answerAbsolute(prompt.slug);
+  return {
+    ...urlListJsonLd({
+      name: getUi(defaultLocale).shared.visuals.rankedAnswers,
+      items: ranked.map((answer, index) => ({
+        title: answer.name,
+        url: `${url}#${answerRankId(index + 1)}`,
+      })),
+    }),
+    itemListOrder: 'https://schema.org/ItemListOrderAscending',
+    numberOfItems: ranked.length,
+  };
 }
 
 export function playPath(slug: string): string {

@@ -66,6 +66,45 @@ const kicker =
       <div class="ra-lobby-hero" aria-hidden="true"><GameNova mood="waving" /></div>
     </div>
     <p class="mt-3 text-sm leading-snug text-muted-foreground">{PLAY.rarityLine}</p>
+    <p data-game-status class="mt-2 min-h-[3rem] text-sm text-foreground" role="status"></p>
+    <p data-game-start-countdown class="min-h-[1.25rem] text-sm font-medium tabular-nums text-nav">
+    </p>
+    <button type="button" data-game-play class="btn-primary mt-2 h-12 w-full text-base" disabled>
+      <span data-game-play-icon class="mr-2 inline-flex" aria-hidden="true">
+        <Icon name="lucide:play" class="h-4 w-4" />
+      </span>
+      <span data-game-play-label>{PLAY.loadingRound}</span>
+    </button>
+    <button
+      type="button"
+      data-game-warmup
+      class="btn-outline mt-2 w-full px-3 py-2 text-sm leading-snug"
+      hidden
+    >
+      <span class="block font-semibold">{PLAY.warmup}</span>
+      <span class="mt-0.5 block text-xs font-normal">{PLAY.warmupNote}</span>
+    </button>
+    <div class="mt-3 grid grid-cols-2 gap-2">
+      <button
+        type="button"
+        data-game-help-open
+        class="btn-outline h-11 text-sm"
+        aria-haspopup="dialog"
+      >
+        <Icon name="lucide:circle-help" class="mr-2 h-4 w-4" aria-hidden="true" />
+        {PLAY.howTo}
+      </button>
+      <button
+        type="button"
+        data-game-notimer
+        class="btn-outline h-11 text-sm"
+        role="switch"
+        aria-checked="false"
+      >
+        <Icon name="lucide:timer" class="mr-2 h-4 w-4" aria-hidden="true" />
+        <span data-game-notimer-label>{PLAY.timerOn}</span>
+      </button>
+    </div>
     <dl class="mt-3 grid grid-cols-3 gap-2 text-center">
       <div class="rounded-lg bg-muted px-2 py-2">
         <dt class="text-xs font-medium uppercase tracking-wide text-muted-foreground">
@@ -108,45 +147,6 @@ const kicker =
       {PLAY.lineup}
     </p>
     <ol data-game-lineup class="ra-lineup" aria-label={PLAY.lineup}></ol>
-    <p data-game-status class="mt-2 min-h-[3rem] text-sm text-foreground" role="status"></p>
-    <p data-game-start-countdown class="min-h-[1.25rem] text-sm font-medium tabular-nums text-nav">
-    </p>
-    <button type="button" data-game-play class="btn-primary mt-2 h-12 w-full text-base" disabled>
-      <span data-game-play-icon class="mr-2 inline-flex" aria-hidden="true">
-        <Icon name="lucide:play" class="h-4 w-4" />
-      </span>
-      <span data-game-play-label>{PLAY.loadingRound}</span>
-    </button>
-    <button
-      type="button"
-      data-game-warmup
-      class="btn-outline mt-2 w-full px-3 py-2 text-sm leading-snug"
-      hidden
-    >
-      <span class="block font-semibold">{PLAY.warmup}</span>
-      <span class="mt-0.5 block text-xs font-normal">{PLAY.warmupNote}</span>
-    </button>
-    <div class="mt-3 grid grid-cols-2 gap-2">
-      <button
-        type="button"
-        data-game-help-open
-        class="btn-outline h-11 text-sm"
-        aria-haspopup="dialog"
-      >
-        <Icon name="lucide:circle-help" class="mr-2 h-4 w-4" aria-hidden="true" />
-        {PLAY.howTo}
-      </button>
-      <button
-        type="button"
-        data-game-notimer
-        class="btn-outline h-11 text-sm"
-        role="switch"
-        aria-checked="false"
-      >
-        <Icon name="lucide:timer" class="mr-2 h-4 w-4" aria-hidden="true" />
-        <span data-game-notimer-label>{PLAY.timerOn}</span>
-      </button>
-    </div>
     <div class="mt-3 rounded-lg bg-muted px-3 py-3">
       <p class="text-xs font-semibold uppercase tracking-wide text-muted-foreground">
         {PLAY.rulesTitle}

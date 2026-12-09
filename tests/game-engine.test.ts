@@ -640,19 +640,16 @@ describe('share text and client payload', () => {
 });
 
 describe('play pages', () => {
-  test('the homepage title, H1, and description carry the target phrases', () => {
-    const blob = `${HOME.title}\n${HOME.h1}\n${HOME.description}`.toLowerCase();
-    for (const phrase of [
-      'rarest answer game',
-      'guess the rarest answer',
-      'rare answer game',
-      'rarest answer wins',
-      'finding rare answers',
-      'daily games',
-      'trivia',
-    ]) {
-      expect(blob).toContain(phrase);
-    }
+  test('homepage metadata and hero explain the free daily rarity game', () => {
+    expect(HOME.title).toMatch(/^Rarest Answer Game: Guess the Rarest Answer/);
+    expect(HOME.title.length).toBeLessThanOrEqual(60);
+    expect(HOME.h1).toBe('Rarest Answer Game');
+    expect(HOME.description).toContain('free Rarest Answer Game');
+    expect(HOME.description).toContain('play unlimited');
+    expect(HOME.description.length).toBeLessThanOrEqual(160);
+    expect(HOME.lead).toMatch(/^Guess the rarest answer.*more points/);
+    expect(HOME.lead).toContain('rarest answer wins');
+    expect(HOME.intro).toContain('the rarest answer wins the most points');
     const unlimited = `${UNLIMITED.title}\n${UNLIMITED.h1}\n${UNLIMITED.description}`.toLowerCase();
     expect(unlimited).toContain('rarest answer game unlimited');
     expect(unlimited).toContain('krillion unlimited');
@@ -660,6 +657,8 @@ describe('play pages', () => {
     expect(index).toContain('HOME.title');
     expect(index).toContain('HOME.h1');
     expect(index).toContain('HOME.description');
+    expect(index).toContain('lead={HOME.lead}');
+    expect(index).toContain('{HOME.intro}');
     expect(index).toContain('GameFaq');
     expect(index).toContain('videoGameJsonLd');
     const unlimitedPage = readFileSync(join(root, 'src/pages/unlimited.astro'), 'utf8');
@@ -1277,6 +1276,7 @@ describe('plausible custom events', () => {
     const app = readFileSync(join(root, 'src/components/game/GameApp.astro'), 'utf8');
     const play = app.slice(app.indexOf('data-game-play'), app.indexOf('data-game-warmup'));
     const warmup = app.slice(app.indexOf('data-game-warmup'), app.indexOf('data-game-help-open'));
+    expect(app.indexOf('data-game-play')).toBeLessThan(app.indexOf('data-game-lineup'));
     expect(play).not.toContain('data-track');
     expect(warmup).not.toContain('data-track');
     expect(app.match(/data-track=/g)).toHaveLength(1);

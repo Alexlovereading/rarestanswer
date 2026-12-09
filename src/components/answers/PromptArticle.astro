@@ -12,6 +12,7 @@ import {
   comparisonRows,
   formatMeasure,
   isNoData,
+  measureKind,
   reportAnswerHref,
   tierName,
   type PromptSeo,
@@ -27,7 +28,10 @@ import {
 } from './prompts';
 import { getUi } from '~/i18n/ui';
 import { defaultLocale } from '~/i18n/routing';
+import { ANSWER_SCOPE_LINKS } from '~/config/answer-seo';
 import { rarestKeywordAnchor } from '~/config/trending-prompts';
+import { site } from '~/config/site';
+import { TIERS } from '~/lib/game/types';
 import { homeUrl, localizePath } from '~/lib/url';
 
 interface Props {
@@ -46,6 +50,9 @@ const othersInCategory = getPrompts().some(
 );
 const rows = comparisonRows(prompt.answers);
 const note = comparisonNote(prompt.answers);
+const scopeLink = ANSWER_SCOPE_LINKS[prompt.slug];
+const sourceKind = measureKind(prompt.source);
+const pointTiers = TIERS.map(({ name, points }) => `${name} (${points})`).join(', ');
 const pagefindTitle = prompt.h1.replace(/:/g, ' -');
 ---
 
@@ -68,18 +75,26 @@ const pagefindTitle = prompt.h1.replace(/:/g, ' -');
         <a class="hover:underline" href={hubCategoryPath(prompt.category)}>{label}</a>
       </p>
       <h1 class="mt-2 text-3xl font-extrabold tracking-tight md:text-4xl">{prompt.h1}</h1>
-      <p class="mt-4 leading-relaxed text-muted-foreground">{prompt.intro}</p>
-      <a class="btn-primary mt-5 min-h-11 gap-2" href={playPath(prompt.slug)}>
-        <Icon name="lucide:play" class="h-4 w-4" aria-hidden="true" />
-        {labels.playPrompt}
-      </a>
+      <p class="mt-3 leading-relaxed text-foreground">{prompt.intro}</p>
+      {scopeLink && (
+        <p class="mt-2 text-sm">
+          <a class="text-nav underline underline-offset-2" href={answerPath(scopeLink.slug)}>{scopeLink.label}</a>
+        </p>
+      )}
+      <div class="mt-4 flex flex-wrap items-center gap-3">
+        <a class="btn-primary min-h-11 gap-2" href={playPath(prompt.slug)}>
+          <Icon name="lucide:play" class="h-4 w-4" aria-hidden="true" />
+          {labels.playPrompt}
+        </a>
+        <a class="text-sm font-semibold text-nav underline underline-offset-2" href="#ranked-answers">{labels.rankedAnswers}</a>
+      </div>
     </div>
     <div class="content-band__art">
       <CategoryArt category={prompt.category} size={208} />
     </div>
   </header>
 
-  <div class="mt-10">
+  <div class="mt-5 sm:mt-8">
     <QuickAnswer prompt={prompt} />
   </div>
   {
@@ -145,10 +160,11 @@ const pagefindTitle = prompt.h1.replace(/:/g, ' -');
       {labels.playPromptNote}
     </p>
     <div class="mt-4 flex flex-col gap-3 sm:flex-row sm:flex-wrap">
-      <a class="btn-primary gap-2" href={playPath(prompt.slug)}>
+      <a class="btn-primary gap-2" href={homeUrl(defaultLocale)}>
         <Icon name="lucide:play" class="h-4 w-4" aria-hidden="true" />
-        {labels.playPrompt}
+        {labels.playRarestAnswerGame}
       </a>
+      <a class="btn-outline" href={playPath(prompt.slug)}>{labels.playPrompt}</a>
       <a class="btn-outline gap-2" href={triviaPath(prompt.category)}>
         <Icon name="lucide:list" class="h-4 w-4" aria-hidden="true" />
         {labels.categoryTrivia.replace('{category}', label)}
@@ -208,21 +224,28 @@ const pagefindTitle = prompt.h1.replace(/:/g, ' -');
   <section class="mt-10" aria-labelledby="sources">
     <h2 id="sources" class="text-xl font-bold tracking-tight">{labels.sources}</h2>
     <p class="mt-3 text-sm leading-relaxed">{prompt.sourceNote}</p>
+    <p class="mt-3 text-sm leading-relaxed">
+      {labels.rankingCredit.replace('{publisher}', site.defaultAuthor ?? site.name)}
+      {' '}{labels.rankingScoring.replace('{tiers}', pointTiers)}
+      {' '}{labels.rankingPurpose}
+    </p>
     <ul class="mt-3 flex list-none flex-col gap-1 p-0 text-sm">
-      <li>
-        <a class="text-nav hover:underline" href="https://www.wikidata.org/">Wikidata</a>
-      </li>
-      <li>
-        <a class="text-nav hover:underline" href="https://en.wikipedia.org/">English Wikipedia</a>
-      </li>
+      {/wikidata/i.test(prompt.source) && (
+        <li><a class="text-nav hover:underline" href="https://www.wikidata.org/">Wikidata</a></li>
+      )}
+      {prompt.slug === 'stranger-things-characters' && (
+        <li><a class="text-nav hover:underline" href="https://en.wikipedia.org/wiki/List_of_Stranger_Things_characters">List of Stranger Things characters</a></li>
+      )}
+      {sourceKind !== 'stored' && (
+        <li><a class="text-nav hover:underline" href="https://wikitech.wikimedia.org/wiki/Analytics/AQS/Pageviews">{labels.pageviewSource}</a></li>
+      )}
     </ul>
   </section>
 </article>
 
 <style>
   .prompt-observatory .content-band__art {
-    width: 176px;
-    height: 176px;
+    display: none;
     filter: drop-shadow(0 12px 20px hsl(var(--brand) / 0.15));
   }
   .related-card {
@@ -253,6 +276,7 @@ const pagefindTitle = prompt.h1.replace(/:/g, ' -');
       grid-template-columns: minmax(0, 1fr) 208px;
     }
     .prompt-observatory .content-band__art {
+      display: grid;
       width: 208px;
       height: 208px;
     }

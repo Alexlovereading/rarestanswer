@@ -219,9 +219,8 @@ export function itemListJsonLd(opts: {
 }
 
 /**
- * FAQPage JSON-LD. FAQ rich results stopped showing on 2026-05-07, so this
- * stays only for `/answers/` pages (owned elsewhere). Article, FAQ, and play
- * pages keep the visible questions and do not call this.
+ * FAQPage JSON-LD for the visible topic question on featured answer pages.
+ * This describes the content; it does not promise Google FAQ rich results.
  */
 export function faqPageJsonLd(items: Array<{ question: string; answer: string }>) {
   return {

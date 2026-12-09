@@ -68,7 +68,10 @@ describe('featured answer index policy', () => {
     expect(filter).not.toMatch(/pagePath\s*===\s*['"]\/rarest-answers/);
     const page = source('src/pages/answers/[slug].astro');
     expect(page).toContain("from '~/config/indexable-answers'");
-    expect(page).toContain('noindexFollow={!isIndexableAnswerSlug(prompt.slug)}');
+    expect(page).toContain('const indexable = isIndexableAnswerSlug(prompt.slug);');
+    expect(page).toContain('noindexFollow={!indexable}');
+    expect(page).toContain('indexable ? answerRankingJsonLd(prompt) : undefined');
+    expect(page).toContain('indexable ? prompt.faq.slice(0, 1) : []');
     expect(page).toContain('return getPrompts().map(');
   });
 

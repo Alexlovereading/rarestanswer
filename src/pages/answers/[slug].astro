@@ -4,11 +4,12 @@
  * Paths come from src/data/prompts/*.json. One file is one page.
  */
 import PromptArticle from '~/components/answers/PromptArticle.astro';
-import { answerCrumbJsonLd, answerPath, getPrompt, getPrompts } from '~/components/answers/prompts';
+import { answerCrumbJsonLd, answerPath, answerRankingJsonLd, getPrompt, getPrompts } from '~/components/answers/prompts';
 import LocaleLayout from '~/components/layout/LocaleLayout.astro';
 import { isIndexableAnswerSlug } from '~/config/indexable-answers';
 import { defaultLocale, locales } from '~/i18n/routing';
 import { getUi } from '~/i18n/ui';
+import { faqPageJsonLd } from '~/lib/seo';
 import { languageAlternates } from '~/lib/url';
 
 export function getStaticPaths() {
@@ -23,6 +24,10 @@ if (!prompt) throw new Error(`No prompt data for /answers/${slug}/`);
 
 const ui = getUi(defaultLocale);
 const alternates = languageAlternates(() => answerPath(prompt.slug), locales);
+const indexable = isIndexableAnswerSlug(prompt.slug);
+const ranking = indexable ? answerRankingJsonLd(prompt) : undefined;
+// The first visible FAQ is specific to this topic. Leave generic questions out of markup.
+const topicFaq = indexable ? prompt.faq.slice(0, 1) : [];
 const jsonLd = [
   answerCrumbJsonLd({
     homeLabel: ui.nav.home,
@@ -30,6 +35,8 @@ const jsonLd = [
     crumb: prompt.crumb,
     path: answerPath(prompt.slug),
   }),
+  ...(ranking ? [ranking] : []),
+  ...(topicFaq.length ? [faqPageJsonLd(topicFaq)] : []),
 ];
 ---
 
@@ -39,7 +46,7 @@ const jsonLd = [
   description={prompt.description}
   alternates={alternates}
   jsonLd={jsonLd}
-  noindexFollow={!isIndexableAnswerSlug(prompt.slug)}
+  noindexFollow={!indexable}
 >
   <PromptArticle prompt={prompt} />
 </LocaleLayout>

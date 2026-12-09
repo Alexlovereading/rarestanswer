@@ -25,13 +25,14 @@ export const NOVA_ALT = {
 } as const;
 
 export const HOME = {
-  title: 'Rarest Answer Game — Guess the Rarest Answer',
-  h1: 'Rarest Answer Game — Guess the Rarest Answer',
+  title: 'Rarest Answer Game: Guess the Rarest Answer | Free Trivia',
+  h1: 'Rarest Answer Game',
   description:
-    'Guess the rarest answer in the Rarest Answer game. Free daily games and trivia where the rarest answer wins. A rare answer game for finding rare answers.',
-  kicker: 'Daily trivia',
+    'Play the free Rarest Answer Game. Guess the rarest answer to each trivia question: rarer correct guesses score more. Try today’s round or play unlimited.',
+  kicker: 'Free daily trivia',
+  lead: 'Guess the rarest answer to each trivia question. Many answers are right, and the rarest answer wins: a less common correct guess scores more points.',
   intro:
-    'Finding rare answers is the skill. Every prompt has many right answers, and the rarest answer wins the points. A common guess still counts.',
+    'On each prompt, the rarest answer wins the most points. A familiar correct answer still scores. Rarity comes from pageviews, not what other players guess.',
 };
 
 export const UNLIMITED = {

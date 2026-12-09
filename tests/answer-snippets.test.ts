@@ -1,13 +1,13 @@
 /**
  * Answer-page titles, meta descriptions, and opening sentences.
- * The title leads with "Rarest <singular>?" and the ranked count.
+ * Titles lead with "Rarest <singular>?" or a configured topic and the ranked count.
  * The description starts with "Name a rare …?", then the rarest pick.
  * The opening names that pick once, then the backup picks. noData rows are not that pick.
  */
 import { readdirSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { describe, expect, it } from 'vitest';
+import { beforeAll, describe, expect, it } from 'vitest';
 import {
   answerTitleSuffix,
   capitalisedQuestionTokens,
@@ -17,8 +17,12 @@ import {
   selectRelated,
   type PromptSeo,
 } from '~/components/answers/copy';
-import { getPrompts } from '~/components/answers/prompts';
-import { answerQuerySynonym, answerTitleNoun, answerTitleTokenSynonyms } from '~/config/answer-seo';
+import { answerAbsolute, answerRankingJsonLd, getPrompts } from '~/components/answers/prompts';
+import { pageviewWindowLabel } from '~/components/answers/player-copy';
+import { LOBBY } from '~/lib/game/category-copy';
+import { getUi } from '~/i18n/ui';
+import { ANSWER_SCOPE_LINKS, ANSWER_TITLE_TOPICS, answerQuerySynonym, answerTitleNoun, answerTitleTokenSynonyms } from '~/config/answer-seo';
+import { isIndexableAnswerSlug } from '~/config/indexable-answers';
 import { RELATED_TOPICS } from '~/config/related-prompts';
 import type { Answer, CategoryKey, Prompt } from '~/lib/game/types';
 
@@ -64,8 +68,11 @@ function openingSentence(intro: string): string {
 describe('answer page snippets', () => {
   const ape = derivePromptSeo(greatApe);
 
+  // Catalog-wide tests share one compilation of all prompt metadata.
+  beforeAll(() => { getPrompts(); }, 20_000);
+
   it('puts the query wording and the ranked-list promise in the great-ape title', () => {
-    expect(ape.documentTitle).toBe('Rarest Species of Great Ape? All 8 Ranked for Rare Answers');
+    expect(ape.documentTitle).toBe('Living Great Ape Species: All 8 Ranked by Rarity');
     expect(ape.documentTitle.length).toBeLessThanOrEqual(60);
     expect(ape.documentTitle).not.toMatch(/tapanuli|orangutan|gorilla|bonobo|human/i);
     expect(answerTitleSuffix(ape.documentTitle)).toBe('');
@@ -78,6 +85,40 @@ describe('answer page snippets', () => {
     expect(ape.faq.filter((item) => item.question === ape.faq[0]?.question)).toHaveLength(1);
   });
 
+  it('keeps the broader ape list separate and links each scope explicitly', () => {
+    const broader = getPrompts().find((item) => item.slug === 'ape-species')!;
+    expect(broader.documentTitle).toBe('Ape Species, Gibbons & Fossil Apes: All 33 Ranked by Rarity');
+    expect(broader.documentTitle).not.toMatch(/Living & Fossil/);
+    expect(broader.description).toContain('Includes gibbons, great apes, and fossils.');
+    expect(broader.intro).toContain('living great apes');
+    expect(broader.answers.map(({ name }) => name)).toEqual(expect.arrayContaining(['Homo sapiens', 'Tapanuli orangutan']));
+    expect(broader.answers.some(({ name }) => name === 'Lufengpithecus hudienensis')).toBe(true);
+    expect(ape.answers.some(({ name }) => name === 'Lufengpithecus hudienensis')).toBe(false);
+    expect(ANSWER_SCOPE_LINKS[ape.slug]?.slug).toBe(broader.slug);
+    expect(ANSWER_SCOPE_LINKS[broader.slug]?.slug).toBe(ape.slug);
+    expect(isIndexableAnswerSlug(ape.slug)).toBe(true);
+    expect(isIndexableAnswerSlug(broader.slug)).toBe(true);
+  });
+
+  it('marks up the ranked rows in table order and omits unranked answers', () => {
+    const page = prompt({
+      slug: 'ranking-schema',
+      question: 'Name a fruit',
+      answers: [answer('Lime', 0, 0, 3, true), answer('Date', 0.5, 20, 3), answer('Fig', 1, 10, 6)],
+    });
+    expect(answerRankingJsonLd(page)).toMatchObject({
+      '@type': 'ItemList',
+      name: 'Ranked answers',
+      itemListOrder: 'https://schema.org/ItemListOrderAscending',
+      numberOfItems: 2,
+      itemListElement: [
+        { position: 1, name: 'Fig', url: `${answerAbsolute(page.slug)}#answer-rank-1` },
+        { position: 2, name: 'Date', url: `${answerAbsolute(page.slug)}#answer-rank-2` },
+      ],
+    });
+    expect(answerRankingJsonLd({ ...page, answers: [answer('Lime', 0, 0, 3, true)] })).toBeUndefined();
+  });
+
   it('names the rarest pick in a 140–160 character description and covers subspecies', () => {
     expect(ape.description.length).toBeGreaterThanOrEqual(140);
     expect(ape.description.length).toBeLessThanOrEqual(160);
@@ -85,14 +126,15 @@ describe('answer page snippets', () => {
       true,
     );
     expect(ape.description.toLowerCase()).toContain('backup pick');
-    expect(ape.description).toContain('Subspecies like Cross River gorilla are covered.');
+    expect(ape.description).toContain('all 8 ranked by rarity');
+    expect(ape.description).toContain('Cross River gorilla is a subspecies.');
     expect(ape.description).not.toMatch(/krillion/i);
     expect(ape.description).not.toMatch(/stuck on/i);
   });
 
   it('answers the great-ape searches in the opening, once, without claiming to be Krillion', () => {
     expect(ape.intro.startsWith(
-      'The rarest species of great ape on this list is Tapanuli orangutan (Legendary). Backup picks are Sumatran orangutan (Epic) and Eastern gorilla (Rare). ',
+      "By this measure, the rarest species of great ape is Tapanuli orangutan: the fewest English Wikipedia pageviews among this question's ranked candidates for November 2025–October 2026 (Legendary). That count is not population, an objective rarity ranking, or how often players choose it. Backup picks are Sumatran orangutan (Epic) and Eastern gorilla (Rare). ",
     )).toBe(true);
     expect(ape.intro.split('Tapanuli orangutan').length - 1).toBe(1);
     expect(ape.intro.toLowerCase()).toContain('backup picks');
@@ -134,7 +176,9 @@ describe('answer page snippets', () => {
     expect(page.documentTitle).not.toContain('Missing ape');
     expect(page.h1).not.toContain('Tapanuli orangutan');
     expect(page.h1).not.toContain('Missing ape');
-    expect(page.intro).toContain('The rarest species of great ape on this list is Tapanuli orangutan (Rare).');
+    expect(page.intro).toContain(
+      "By this measure, the rarest species of great ape is Tapanuli orangutan: the fewest English Wikipedia pageviews among this question's ranked candidates for November 2025–October 2026 (Rare).",
+    );
     expect(page.intro).toContain('The backup pick is Human (Common).');
     expect(page.intro.split('Tapanuli orangutan').length - 1).toBe(1);
     expect(page.intro).not.toContain('Missing ape');
@@ -209,10 +253,57 @@ describe('answer page snippets', () => {
     }
   });
 
+  it('keeps a stored-popularity prompt off the Wikipedia pageview claim', () => {
+    const page = prompt({
+      slug: 'stored-rank',
+      question: 'Name a fruit',
+      source: 'Editorial popularity',
+      answers: [answer('Fig', 1, 2, 6), answer('Date', 0.2, 9, 1)],
+    });
+    expect(page.intro).toContain(
+      "By this measure, the rarest fruit is Fig: the lowest stored popularity among this question's ranked candidates (Legendary).",
+    );
+    expect(page.intro).toContain('not a pageview total, population, or how often players choose it');
+    expect(page.intro).not.toMatch(/wikipedia|wiktionary|pageviews/i);
+  });
+
+  it('states a pageview tie inside the published window', () => {
+    const page = prompt({
+      slug: 'tied-rank',
+      question: 'Name a fruit',
+      answers: [answer('Fig', 1, 4, 6), answer('Date', 1, 4, 6), answer('Lime', 0, 20, 1)],
+    });
+    expect(page.intro).toContain(
+      "By this measure, the rarest fruit are Date and Fig: the fewest English Wikipedia pageviews among this question's ranked candidates for November 2025–October 2026 (Legendary).",
+    );
+  });
+
+  it('limits the African-country conclusion to this set’s English Wikipedia window', () => {
+    const page = getPrompts().find((item) => item.slug === 'countries-in-africa');
+    expect(page).toBeDefined();
+    expect(page!.intro).toContain(
+      "Togo: the fewest English Wikipedia pageviews among this question's ranked candidates for November 2025–October 2026 (Legendary). That count is not population, an objective rarity ranking, or how often players choose it.",
+    );
+    expect(page!.intro).not.toMatch(/smallest population|players pick Togo/i);
+    expect(page!.faq[0]?.answer).toContain(
+      "Togo (Legendary, 100 points) has the fewest English Wikipedia pageviews among this question's ranked candidates for November 2025–October 2026.",
+    );
+    expect(page!.faq[0]?.answer).toContain('not population');
+    expect(pageviewWindowLabel()).toBe('November 2025–October 2026');
+    expect(LOBBY.spotlightNote).toContain('November 2025–October 2026');
+    expect(LOBBY.spotlightNote).toContain('Not population, objective rarity, or how often players choose them.');
+    expect(LOBBY.rarest).toBe('Fewest pageviews');
+    const note = getUi('en').shared.visuals.popularPromptsNote.replace('{window}', pageviewWindowLabel());
+    expect(note).toContain('November 2025–October 2026');
+    expect(note).not.toContain('{window}');
+    expect(note).toContain('not population, objective rarity, or how often players choose it');
+  });
+
   it('uses Wiktionary, not Wikipedia, when that is the recorded source', () => {
     const page = getPrompts().find((item) => item.slug === 'english-interjections');
     expect(page).toBeDefined();
     expect(page!.intro).toContain("Rarest Answer's Wiktionary-pageview rankings");
+    expect(page!.intro).toContain('English Wiktionary pageviews among this question\'s ranked candidates for November 2025–October 2026');
     expect(page!.intro).not.toMatch(/wikipedia/i);
     expect(page!.description).toMatch(/rarest pick/i);
     expect(page!.description).not.toMatch(/wikipedia/i);
@@ -259,7 +350,9 @@ describe('answer page snippets', () => {
       } else {
         expect(item.h1, item.slug).toMatch(/rarest to most common$/);
         expect(item.h1.toLowerCase(), item.slug).toMatch(/^name a rare /);
-        expect(item.documentTitle, item.slug).toMatch(/^Rarest .+\? (?:All )?\d+ /);
+        const topic = ANSWER_TITLE_TOPICS[item.slug];
+        if (topic) expect(item.documentTitle, item.slug).toBe(`${topic}: All ${rankedRows.length} Ranked by Rarity`);
+        else expect(item.documentTitle, item.slug).toMatch(/^Rarest .+\? (?:All )?\d+ /);
         expect(item.documentTitle, item.slug).toContain('Ranked');
       }
       expect(item.h1.toLowerCase(), item.slug).toMatch(/^name a rare /);
@@ -276,6 +369,9 @@ describe('answer page snippets', () => {
       } else {
         expect(item.description, item.slug).toContain(ranked.name);
         expect(item.description.toLowerCase(), item.slug).toMatch(/rarest pick/);
+        expect(item.intro, item.slug).toContain("among this question's ranked candidates");
+        expect(item.intro, item.slug).toContain('not population, an objective rarity ranking, or how often players choose it');
+        expect(item.faq[0]?.answer, item.slug).toContain("among this question's ranked candidates");
         const cluster = rankedRows.filter((row) => row.rarity === ranked.rarity);
         const backups = rankedRows.slice(cluster.length, cluster.length + 2);
         if (backups.length > 0) {
@@ -384,10 +480,12 @@ describe('answer page snippets', () => {
       expect(page!.h1, raw.slug).not.toContain('Cups');
       // A hand-written short noun replaces the question noun on purpose.
       // Every other title keeps the H1 noun whole, so no cut fragment ships.
-      if (answerTitleNoun(raw.slug)) continue;
-      const titleNoun = /^Rarest (.+?)\?/.exec(page!.documentTitle)?.[1]?.toLowerCase();
-      const h1Noun = /^Name an? rare (.+?): all \d/.exec(page!.h1)?.[1]?.toLowerCase();
-      expect(titleNoun, `${raw.slug} title noun vs H1: ${page!.documentTitle} / ${page!.h1}`).toBe(h1Noun);
+      if (answerTitleNoun(raw.slug) && !ANSWER_TITLE_TOPICS[raw.slug]) continue;
+      if (!ANSWER_TITLE_TOPICS[raw.slug]) {
+        const titleNoun = /^Rarest (.+?)\?/.exec(page!.documentTitle)?.[1]?.toLowerCase();
+        const h1Noun = /^Name an? rare (.+?): all \d/.exec(page!.h1)?.[1]?.toLowerCase();
+        expect(titleNoun, `${raw.slug} title noun vs H1: ${page!.documentTitle} / ${page!.h1}`).toBe(h1Noun);
+      }
       const synonyms = answerTitleTokenSynonyms(raw.slug);
       const title = page!.documentTitle.toLowerCase();
       for (const token of capitalisedQuestionTokens(raw.question)) {

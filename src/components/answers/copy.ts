@@ -8,8 +8,9 @@
  * "Name a species of great ape" → "Species of Great Ape".
  *
  * The document title leads with "Rarest <Singular Noun>?" and the ranked count
- * ("All <N> Ranked for Rare Answers", then shorter fallbacks). It stays within
- * 60 characters and keeps the question's capitalised proper nouns. It does not
+ * ("All <N> Ranked by Rarity", then shorter fallbacks). Selected URLs lead
+ * with an explicit topic instead. Titles stay within 60 characters and keep
+ * the question's capitalised proper nouns. They do not
  * paste an answer name. When some answers are `noData`, N is the ranked count,
  * and the title, H1, or description also states the accepted count.
  * `answerTitleNoun` may replace the noun for one slug.
@@ -23,6 +24,7 @@
  */
 
 import {
+  ANSWER_TITLE_TOPICS,
   answerDescriptionNote,
   answerQuerySynonym,
   answerSeoSentence,
@@ -43,11 +45,14 @@ import {
   measureKind,
   measureLabel,
   noDataExplanation,
+  NOT_A_BROADER_RANK,
+  pageviewWindowLabel,
   rankedAnswers,
   rarityBasis,
 } from './player-copy';
 
 export const HUB_TITLE = "Rarest Answers — Every Prompt's Rarest Answer";
+export const HUB_HEADING = 'Rare answers for every prompt';
 
 export const CATEGORY_ORDER: readonly CategoryKey[] = [
   'geography',
@@ -460,8 +465,8 @@ function titleTails(slug: string, ranked: number, total: number, hasBackup: bool
     return tails;
   }
   if (custom) add(`All ${ranked} ${custom}`);
-  add(`All ${ranked} Ranked for Rare Answers`);
-  if (hasBackup) add(`All ${ranked} Ranked + Backup Picks`);
+  add(`All ${ranked} Ranked by Rarity`);
+  if (hasBackup) add(`All ${ranked} Ranked: Rare Picks`);
   add(`All ${ranked} Ranked`);
   // Short tails let the full noun fit before any noun is cut.
   add(`${ranked} Ranked`);
@@ -485,6 +490,11 @@ function buildDocumentTitle(
 ): string {
   const noun = singular.replace(/\s+/g, ' ').trim() || 'Answer';
   const tails = titleTails(slug, rankedCount, total, hasBackup);
+  const topic = ANSWER_TITLE_TOPICS[slug];
+  if (topic) {
+    const title = tails.map((tail) => `${topic}: ${tail}`).find((text) => text.length <= TITLE_MAX);
+    if (title) return title;
+  }
   // A hand-written noun is used as is. Cutting it could leave a fragment.
   if (fixedNoun) {
     for (const tail of tails) {
@@ -678,13 +688,15 @@ function rankedBodies(rankedCount: number, total: number, backups: number): stri
     return bodies;
   }
   if (backup) {
+    add(`See all ${total} ranked by rarity, with ${backup} and accepted spellings.`);
+    add(`See all ${total} ranked by rarity, plus ${backup}.`);
     add(`All ${total} ranked, with ${backup} and the spellings that count.`);
     add(`All ${total} ranked, with ${backup} and spellings.`);
     add(`All ${total} ranked, with ${backup}.`);
     add(`${backup.charAt(0).toUpperCase()}${backup.slice(1)} and spellings are listed.`);
   }
-  add(`All ${total} ranked, with the spellings that count.`);
-  add(`All ${total} ranked on this page.`);
+  add(`See all ${total} ranked by rarity, with accepted spellings.`);
+  add(`See all ${total} ranked by rarity.`);
   return bodies;
 }
 
@@ -769,8 +781,9 @@ function clampDescription(candidates: string[], pads: string[]): string {
 
 function descriptionScore(text: string): number {
   let score = 0;
+  if (text.includes('ranked by rarity')) score += 10;
   if (text.includes('spellings')) score += 8;
-  if (/All \d+ ranked/.test(text)) score += 6;
+  if (/\ball \d+ ranked/i.test(text)) score += 6;
   const questionEnd = text.indexOf('?');
   if (questionEnd > 0) score += questionEnd * 1.2;
   score -= Math.abs(text.length - 150) * 0.25;
@@ -842,18 +855,26 @@ function rankingCredit(source: string, rankedCount: number): string {
   return `These rankings are Rarest Answer's Wikipedia-pageview rankings. ${differ}`;
 }
 
-/** One sentence. Empty when nothing is ranked. */
-function rarestSentence(nounPhrase: string, ranked: readonly SeoAnswer[]): string {
+/**
+ * First sentence on the answer page. Names the least-viewed ranked candidate in
+ * this question only, using the published pageview window. Empty when nothing is ranked.
+ */
+function rarestSentence(nounPhrase: string, ranked: readonly SeoAnswer[], source: string): string {
   const rare = ranked[0];
   if (!rare) return '';
   const tier = tierName(rare.tier);
   const cluster = ranked.filter((answer) => answer.rarity === rare.rarity);
-  if (cluster.length > 1) {
-    const shown = cluster.slice(0, 3).map((answer) => answer.name);
-    const more = cluster.length > 3 ? `, and ${cluster.length - 3} more` : '';
-    return `The rarest ${nounPhrase} on this list are ${joinNames(shown)}${more} (${tier}).`;
+  const shown = cluster.slice(0, 3).map((answer) => answer.name);
+  const more = cluster.length > 3 ? `, and ${cluster.length - 3} more` : '';
+  const plural = cluster.length > 1;
+  const who = plural ? `${joinNames(shown)}${more}` : rare.name;
+  const lead = `By this measure, the rarest ${nounPhrase} ${plural ? 'are' : 'is'} ${who}`;
+  const kind = measureKind(source);
+  if (kind === 'stored') {
+    return `${lead}: the lowest stored popularity among this question's ranked candidates (${tier}). That figure is not a pageview total, population, or how often players choose it.`;
   }
-  return `The rarest ${nounPhrase} on this list is ${rare.name} (${tier}).`;
+  const place = kind === 'wiktionary' ? 'English Wiktionary' : 'English Wikipedia';
+  return `${lead}: the fewest ${place} pageviews among this question's ranked candidates for ${pageviewWindowLabel()} (${tier}). ${NOT_A_BROADER_RANK}`;
 }
 
 /** The next one or two ranked names. Empty when there is no name after the rarest cluster. */
@@ -877,7 +898,7 @@ function buildSnippetIntro(
   const credit = rankingCredit(source, ranked.length);
   const rare = ranked[0];
   const parts = rare
-    ? [rarestSentence(nounPhrase, ranked), backupSentence(ranked)]
+    ? [rarestSentence(nounPhrase, ranked, source), backupSentence(ranked)]
     : ['None of the accepted answers has an English Wikipedia article, so none is ranked.'];
   return [...parts, extra, credit].filter((part) => part && part.trim()).join(' ');
 }

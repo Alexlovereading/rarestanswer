@@ -36,7 +36,7 @@ const availableLocales = await localesForTag(tagSlug);
 
 const jsonLd = [
   urlListJsonLd({
-    name: title,
+    name: `#${title}`,
     items: entries.map((e) => {
       const parsed = parseEntryId(e.id);
       return {

@@ -101,13 +101,13 @@ const stamp = (entry: (typeof entries)[number]) =>
 const jsonLd = [
   // Empty ItemList (itemListElement: []) is invalid structured data — only
   // inject when the list actually has entries (breadcrumb stays either way).
-  ...(entries.length > 0
+  ...(featured && !dealView
     ? [
         itemListJsonLd({
           category,
           categoryLabel: title,
           locale,
-          items: entries.map((e) => {
+          items: [featured, ...rest].map((e) => {
             const slug = parseEntryId(e.id)?.slug ?? '';
             return { title: e.data.title, slug };
           }),

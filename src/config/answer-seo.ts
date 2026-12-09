@@ -18,7 +18,24 @@ import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
-export const ANSWER_SEO_SENTENCES: Readonly<Record<string, string>> = {};
+export const ANSWER_SEO_SENTENCES: Readonly<Record<string, string>> = {
+  'ape-species': 'This broader ape list includes gibbons, living great apes, and selected fossil apes.',
+};
+
+/** Topic-led titles for high-impression searches; counts come from the data. */
+export const ANSWER_TITLE_TOPICS: Readonly<Record<string, string>> = {
+  'great-ape-species': 'Living Great Ape Species',
+  'ape-species': 'Ape Species, Gibbons & Fossil Apes',
+  'countries-in-africa': 'Countries in Africa',
+  'countries-in-north-america': 'Countries in North America',
+  'mlb-teams': 'Current MLB Teams',
+};
+
+/** Different question scopes, not duplicate pages. Link them by their specific intent. */
+export const ANSWER_SCOPE_LINKS: Readonly<Record<string, { slug: string; label: string }>> = {
+  'great-ape-species': { slug: 'ape-species', label: 'See the broader ape list: gibbons, living great apes, and fossils' },
+  'ape-species': { slug: 'great-ape-species', label: 'See the list of living great ape species only' },
+};
 
 /** Singular title noun, keyed by prompt slug. Absent slugs use the question. */
 export const ANSWER_TITLE_NOUNS: Readonly<Record<string, string>> = {
@@ -88,13 +105,14 @@ export const ANSWER_TITLE_TOKEN_SYNONYMS: Readonly<Record<string, Readonly<Recor
 
 /** Search wording used once in the description or the intro. */
 export const ANSWER_QUERY_SYNONYMS: Readonly<Record<string, string>> = {
+  'best-actor-winners': 'Best Actor Oscar winner',
   'ghibli-films': 'movie',
   'champions-league-winners': 'Champions League',
   'grammy-record-of-the-year': 'Grammy winner',
   'chemical-elements': 'rare chemical element',
 };
 
-const GREAT_APE_DESCRIPTION_NOTE = 'Subspecies like Cross River gorilla are covered.';
+const GREAT_APE_DESCRIPTION_NOTE = 'Cross River gorilla is a subspecies.';
 
 /**
  * Fossil names that have appeared on the ape-species list.
@@ -135,9 +153,9 @@ function greatApeScope(): string {
 
 /** One sentence the meta description keeps. Absent slugs use the shared pattern. */
 export function answerDescriptionNote(slug: string): string | undefined {
-  const note = slug === 'great-ape-species' ? GREAT_APE_DESCRIPTION_NOTE : undefined;
-  const clean = note?.replace(/\s+/g, ' ').trim();
-  return clean || undefined;
+  if (slug === 'great-ape-species') return GREAT_APE_DESCRIPTION_NOTE;
+  if (slug === 'ape-species') return 'Includes gibbons, great apes, and fossils.';
+  return undefined;
 }
 
 export function answerSeoSentence(slug: string): string | undefined {

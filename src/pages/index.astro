@@ -16,17 +16,15 @@ import TierLadder from '~/components/home/TierLadder.astro';
 import HowToStrip from '~/components/home/HowToStrip.astro';
 import BrowseAnswers from '~/components/home/BrowseAnswers.astro';
 import NovaCta from '~/components/home/NovaCta.astro';
-import { site } from '~/config/site';
 import { TRENDING_PROMPT_SLUGS } from '~/config/trending-prompts';
 import { HOME, HOME_FAQ, HOW_TO_STEPS } from '~/lib/game/copy';
 import {
   CATEGORY_PAGE_LIST,
-  LOBBY,
   COMPARE_LINKS,
   GUIDE_LINKS,
   HOME_COMPARE,
   HOME_TIPS,
-  HOME_WHAT,
+  HOME_ROUND,
   loadCatalog,
   measureCopy,
   popularAnswerLinks,
@@ -52,7 +50,7 @@ const jsonLd: Record<string, unknown>[] = [
   websiteJsonLd(locale),
   videoGameJsonLd({
     name: HOME.h1,
-    description: HOME.intro,
+    description: HOME.lead,
     url: absoluteUrl('/', locale),
   }),
 ];
@@ -77,7 +75,7 @@ const links = [
   jsonLd={jsonLd}
   fullBleed
 >
-  <LobbyHero kicker={HOME.kicker} title={HOME.h1} lead={LOBBY.dailyLead}>
+  <LobbyHero kicker={HOME.kicker} title={HOME.h1} lead={HOME.lead}>
     <GameApp mode="daily">
       <a
         slot="end"
@@ -101,25 +99,10 @@ const links = [
     <div data-pagefind-body class="reading-grid">
       <section id="what" class="reading-card">
         <h2 class="text-2xl font-bold tracking-tight text-foreground">
-          What is a rare answer game?
+          How to play Rarest Answer
         </h2>
-        <p class="mt-3 text-foreground">{site.description}</p>
         <p class="mt-3 text-foreground">{HOME.intro}</p>
-        <p class="mt-3 text-foreground">
-          It is a niche answer game: ordinary trivia prompts, with more points for a correct name
-          whose article is viewed less. A rare answers game still accepts the famous name. That
-          name is the low tier, and a rare response scores more.
-        </p>
-        {HOME_WHAT[1] && <p class="mt-3 text-foreground">{HOME_WHAT[1]}</p>}
-        <h2 class="mt-8 text-2xl font-bold tracking-tight text-foreground">
-          What is a game where you try to get the rarest answer?
-        </h2>
-        <p class="mt-3 text-foreground">
-          Rarest Answer is a guess the rarest answer game you play in the browser. A prompt accepts
-          many correct names. The least-viewed article in that set scores the most. A familiar
-          correct name still scores, only fewer points. High scores are for rarest answers only,
-          meaning a correct name that is less viewed than the obvious one.
-        </p>
+        <p class="mt-3 text-foreground">{HOME_ROUND}</p>
         <p class="mt-3 text-foreground">
           The full rules are on
           <a

@@ -14,8 +14,8 @@ import CategoryPrompts from '~/components/home/CategoryPrompts.astro';
 import BrowseAnswers from '~/components/home/BrowseAnswers.astro';
 import PopularPrompts from '~/components/home/PopularPrompts.astro';
 import NovaCta from '~/components/home/NovaCta.astro';
-import { getPrompt } from '~/components/answers/prompts';
-import { topTrendingPrompts } from '~/config/trending-prompts';
+import { answerAbsolute, getPrompt } from '~/components/answers/prompts';
+import { rarestKeywordAnchor, topTrendingPrompts } from '~/config/trending-prompts';
 import { getUi } from '~/i18n/ui';
 import {
   answerPageLinks,
@@ -27,6 +27,7 @@ import {
   loadCatalog,
   measureCopy,
   NEIGHBOR_CLOSE,
+  promptNoun,
   promptSectionTitle,
   promptsFor,
   type CatalogPrompt,
@@ -35,7 +36,6 @@ import {
 import { defaultLocale, locales } from '~/i18n/routing';
 import { simpleBreadcrumbJsonLd, urlListJsonLd, videoGameJsonLd } from '~/lib/seo';
 import { absoluteUrl, languageAlternates, localizePath } from '~/lib/url';
-import { siteUrl } from '~/config/site';
 
 export function getStaticPaths() {
   const catalog = loadCatalog();
@@ -75,13 +75,17 @@ const jsonLd: Record<string, unknown>[] = [
     homeLabel: 'Home',
   }),
 ];
-if (prompts.length > 0) {
+const visiblePrompts = prompts.map((prompt) => {
+  const full = getPrompt(prompt.slug);
+  return { ...prompt, title: rarestKeywordAnchor(full?.nounPhrase || full?.nounTitle || promptNoun(prompt.question)) };
+});
+if (visiblePrompts.length > 0) {
   jsonLd.push(
     urlListJsonLd({
       name: promptSectionTitle(page.keyword),
-      items: prompts.map((prompt) => ({
-        title: prompt.question,
-        url: `${siteUrl}/answers/${encodeURIComponent(prompt.slug)}/`,
+      items: visiblePrompts.map((prompt) => ({
+        title: prompt.title,
+        url: answerAbsolute(prompt.slug),
       })),
     }),
   );
@@ -148,7 +152,7 @@ const links = [
         />
       )
     }
-    <CategoryPrompts page={page} prompts={prompts} />
+    <CategoryPrompts page={page} prompts={visiblePrompts} />
     <div data-pagefind-body class="reading-grid">
       {
         page.neighbor && (

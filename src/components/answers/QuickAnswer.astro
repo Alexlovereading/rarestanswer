@@ -2,6 +2,7 @@
 import TierChip from './TierChip.astro';
 import TierBadge from '~/components/art/TierBadge.astro';
 import { formatMeasure, isNoData, rarityPlain, type PromptSeo } from './copy';
+import { measureKind, pageviewWindowShort } from './player-copy';
 import { getUi } from '~/i18n/ui';
 import { defaultLocale } from '~/i18n/routing';
 
@@ -17,6 +18,9 @@ const unranked = prompt.answers.length - ranked.length;
 const shared = getUi(defaultLocale).shared;
 const heading = shared.quickAnswer;
 const labels = shared.visuals;
+const stored = measureKind(prompt.source) === 'stored';
+const windowLabel = stored ? '' : ` (${pageviewWindowShort()})`;
+const rareKicker = stored ? labels.lowestStored : labels.rarest;
 ---
 
 <section aria-labelledby="quick-answer" aria-describedby="views-note">
@@ -31,14 +35,14 @@ const labels = shared.visuals;
       <aside class="answer-discovery answer-discovery--rare mt-3">
         <div class="answer-discovery__badge"><TierBadge tier={rare.tier} size={64} /></div>
         <p class="text-xs font-semibold uppercase tracking-wider text-foreground">
-          {unranked === 0 ? labels.onlyAnswer : labels.rarest}
+          {unranked === 0 ? labels.onlyAnswer : rareKicker}
         </p>
         <p class="mt-1 break-words text-xl font-bold tracking-tight">{rare.name}</p>
         <div class="mt-2">
           <TierChip tier={rare.tier} />
         </div>
         <p class="mt-2 text-sm text-muted-foreground">
-          {formatMeasure(rare.popularity, prompt.source)}
+          {formatMeasure(rare.popularity, prompt.source)}{windowLabel}
           <span class="mx-1" aria-hidden="true">
             ·
           </span>
@@ -49,13 +53,13 @@ const labels = shared.visuals;
       <div class="mt-3 grid gap-3 sm:grid-cols-2">
         <aside class="answer-discovery answer-discovery--rare">
           <div class="answer-discovery__badge"><TierBadge tier={rare.tier} size={64} /></div>
-          <p class="text-xs font-semibold uppercase tracking-wider text-foreground">{labels.rarest}</p>
+          <p class="text-xs font-semibold uppercase tracking-wider text-foreground">{rareKicker}</p>
           <p class="mt-1 break-words text-xl font-bold tracking-tight">{rare.name}</p>
           <div class="mt-2">
             <TierChip tier={rare.tier} />
           </div>
           <p class="mt-2 text-sm text-muted-foreground">
-            {formatMeasure(rare.popularity, prompt.source)}
+            {formatMeasure(rare.popularity, prompt.source)}{windowLabel}
             <span class="mx-1" aria-hidden="true">
               ·
             </span>
@@ -70,7 +74,7 @@ const labels = shared.visuals;
             <TierChip tier={common.tier} />
           </div>
           <p class="mt-2 text-sm text-muted-foreground">
-            {formatMeasure(common.popularity, prompt.source)}
+            {formatMeasure(common.popularity, prompt.source)}{windowLabel}
             <span class="mx-1" aria-hidden="true">
               ·
             </span>
