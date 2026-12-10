@@ -13,19 +13,21 @@ import {
   getPrompts,
   hubDescription,
 } from '~/components/answers/prompts';
+import { isIndexableAnswerSlug } from '~/config/indexable-answers';
 import { rarestKeywordAnchor } from '~/config/trending-prompts';
 import { defaultLocale, locales } from '~/i18n/routing';
 import { getUi } from '~/i18n/ui';
 import { pageTitle, simpleBreadcrumbJsonLd, urlListJsonLd } from '~/lib/seo';
 import { languageAlternates, localizePath } from '~/lib/url';
 
-const prompts = getPrompts();
+const allPrompts = getPrompts();
+const prompts = allPrompts.filter((prompt) => isIndexableAnswerSlug(prompt.slug));
 const ui = getUi(defaultLocale);
 const answerCount = prompts.reduce((sum, prompt) => sum + prompt.answers.length, 0);
 const description =
   prompts.length === 0
     ? hubDescription(prompts)
-    : `Rarest answers for ${prompts.length} prompts and ${answerCount.toLocaleString('en-US')} accepted names. Each card shows the least-viewed Wikipedia or Wiktionary article in that set, not what players typed.`;
+    : `${prompts.length} featured rarest-answer guides (${answerCount.toLocaleString('en-US')} accepted names) from our ${allPrompts.length}-prompt catalog, ranked by Wikipedia pageviews.`;
 const alternates = languageAlternates(() => HUB_PATH, locales);
 const list = urlListJsonLd({
   name: HUB_HEADING,
@@ -54,7 +56,7 @@ const jsonLd = [
   noindex={prompts.length === 0}
   fullBleed
 >
-  <AnswerLobby prompts={prompts} />
+  <AnswerLobby prompts={prompts} totalCatalogCount={allPrompts.length} />
   <p class="mx-auto max-w-[1200px] px-4 pb-10 text-sm">
     <a class="font-medium text-nav hover:underline" href={localizePath('/data-updates', defaultLocale)}>Data updates</a>
   </p>

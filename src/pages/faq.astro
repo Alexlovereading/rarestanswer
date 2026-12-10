@@ -60,6 +60,21 @@ const faq = {
         'The game is free to play. Google Analytics and Google AdSense load only after you accept the cookie banner, and only when their environment variables are set. Adsterra units follow the same consent gate and the same empty-means-off rule. Cloudflare Web Analytics is cookieless and loads only when its token is set, without waiting for the banner. VibeCafé loads only when both of its variables are set, and it also does not wait for the banner. giscus comments load only when the giscus variables are set. The repository ships those identifiers blank. Details are on /privacy-policy/.',
     },
     {
+      question: 'How is unlimited mode different from the daily round?',
+      answer:
+        'The daily round gives everyone the same seven prompts once per local calendar day and updates your browser streak. Unlimited mode deals a fresh seven-prompt set from the full 276-prompt catalog every time you start, with no daily cap and no effect on your daily streak.',
+    },
+    {
+      question: 'Can I play a single category like animals or sports?',
+      answer:
+        'Yes. Each of the eight categories — geography, animals, food, sports, movies and TV, music, science, and history — has its own dedicated trivia page. Category rounds use the same six tiers, optional 25-second timer, and one Spotlight boost per round.',
+    },
+    {
+      question: 'Why are some accepted answers unranked on a prompt?',
+      answer:
+        'Longer lists occasionally include valid Wikidata entries that do not have a matching 12-month English Wikipedia pageview record. Those names are still accepted as correct answers during play, while ranked tiers are calculated from the entries with measured pageview totals.',
+    },
+    {
       question: 'How do I contact you?',
       answer: `Email ${email}. Use that address for corrections, copyright notices, and questions about the game. There is no player account to recover.`,
     },
@@ -84,4 +99,55 @@ const jsonLd = [
   jsonLd={jsonLd}
 >
   <FaqSection title={faq.title} description={faq.description} items={faq.items} locale={locale} />
+  <section class="mx-auto mt-10 max-w-3xl rounded-2xl border border-border bg-card p-6" aria-labelledby="faq-overview">
+    <h2 id="faq-overview" class="text-xl font-bold tracking-tight text-foreground">
+      Quick guide to modes, scoring, and rankings
+    </h2>
+    <p class="mt-3 text-sm leading-relaxed text-muted-foreground">
+      Rarest Answer scores every valid guess by how rarely its English Wikipedia or Wiktionary
+      article is viewed over a 12-month window compared with the other accepted answers in that
+      same prompt. You can play today&apos;s seven-prompt daily round on the{' '}
+      <a class="text-nav underline underline-offset-2" href={localizePath('/', locale)}>homepage</a>,
+      practice without a daily limit in{' '}
+      <a class="text-nav underline underline-offset-2" href={localizePath('/unlimited/', locale)}>
+        Unlimited mode
+      </a>
+      , or focus on a single topic such as{' '}
+      <a class="text-nav underline underline-offset-2" href={localizePath('/trivia/animals/', locale)}>
+        Animal Trivia
+      </a>{' '}
+      and{' '}
+      <a class="text-nav underline underline-offset-2" href={localizePath('/trivia/sports/', locale)}>
+        Sports Trivia
+      </a>
+      .
+    </p>
+    <p class="mt-3 text-sm leading-relaxed text-muted-foreground">
+      For strategy on picking higher-tier names, read{' '}
+      <a
+        class="text-nav underline underline-offset-2"
+        href={localizePath('/guides/how-to-find-rare-answers/', locale)}
+      >
+        how to find rare answers
+      </a>{' '}
+      and the{' '}
+      <a
+        class="text-nav underline underline-offset-2"
+        href={localizePath('/guides/how-to-play-rarest-answer/', locale)}
+      >
+        rules guide
+      </a>
+      . Browse featured ranked lists on{' '}
+      <a class="text-nav underline underline-offset-2" href={localizePath('/rarest-answers/', locale)}>
+        Rarest Answers
+      </a>
+      , review methodology on{' '}
+      <a class="text-nav underline underline-offset-2" href={localizePath('/about/', locale)}>About</a>
+      , or check cookie and storage details in the{' '}
+      <a class="text-nav underline underline-offset-2" href={localizePath('/privacy-policy/', locale)}>
+        Privacy Policy
+      </a>
+      .
+    </p>
+  </section>
 </LocaleLayout>

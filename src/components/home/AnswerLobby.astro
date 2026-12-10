@@ -21,8 +21,9 @@ import { CATEGORY_PAGES, LOBBY } from '~/lib/game/category-copy';
 import { homeUrl, localizePath } from '~/lib/url';
 interface Props {
   prompts: PromptSeo[];
+  totalCatalogCount?: number;
 }
-const { prompts } = Astro.props;
+const { prompts, totalCatalogCount } = Astro.props;
 const ui = getUi(defaultLocale);
 const popular = trendingPrompts(prompts);
 const groups = categoriesIn(prompts).map((category) => ({
@@ -52,7 +53,21 @@ const groups = categoriesIn(prompts).map((category) => ({
         />
       )
     }
-    <p class="vault-intro">{hubIntro(prompts)}</p>
+    <p class="vault-intro">
+      {hubIntro(prompts)}
+      {
+        totalCatalogCount && totalCatalogCount > prompts.length && (
+          <>
+            {' '}These {prompts.length} featured guides highlight the top lists across all eight
+            categories; all {totalCatalogCount} prompts remain playable in{' '}
+            <a class="text-nav underline underline-offset-2" href={localizePath('/unlimited/', defaultLocale)}>
+              unlimited mode
+            </a>{' '}
+            and category trivia rounds.
+          </>
+        )
+      }
+    </p>
     {
       groups.length > 1 && (
         <nav class="vault-nav" aria-label="Prompt categories">
@@ -144,6 +159,15 @@ const groups = categoriesIn(prompts).map((category) => ({
             href: localizePath('/trivia/animals/', defaultLocale),
             label: CATEGORY_PAGES.animals.h1,
           },
+          {
+            href: localizePath('/trivia/sports/', defaultLocale),
+            label: CATEGORY_PAGES.sports.h1,
+          },
+          {
+            href: localizePath('/guides/how-to-find-rare-answers/', defaultLocale),
+            label: 'How to find rare answers',
+          },
+          { href: localizePath('/faq/', defaultLocale), label: ui.footer.faq },
           { href: localizePath('/games/', defaultLocale), label: ui.nav.games },
           { href: localizePath('/guides/', defaultLocale), label: ui.nav.guides },
         ].map((link) => (

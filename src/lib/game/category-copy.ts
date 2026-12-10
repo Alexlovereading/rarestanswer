@@ -9,6 +9,7 @@ import { existsSync, readFileSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { CATEGORY_LABELS, isCategoryKey, type CategoryKey } from './categories';
+import { isIndexableAnswerSlug } from '~/config/indexable-answers';
 import { isPromptIndexEntry } from './prompts';
 import { readClientPrompt } from './load-prompts';
 import { pageviewWindowLabel } from '~/components/answers/player-copy';
@@ -54,6 +55,11 @@ export interface CategoryPageCopy {
   emptyNote: string;
   /** Set only where a Krillion category was checked. See docs/krillion-variants-2026-11-16.md. */
   neighbor?: CategoryNeighborNote;
+  /** Optional category-specific naming patterns shown as an extra reading card. */
+  strategy?: {
+    heading: string;
+    paragraphs: readonly string[];
+  };
   faq: readonly PlayFaq[];
 }
 
@@ -306,8 +312,9 @@ export function topAnswerPrompts(prompts: readonly CatalogPrompt[], limit = 6): 
 }
 
 export function answerPageLinks(prompts: readonly CatalogPrompt[], limit = 6): TextLink[] {
+  const indexable = prompts.filter((prompt) => isIndexableAnswerSlug(prompt.slug));
   return uniqueLinks(
-    topAnswerPrompts(prompts, limit).map((prompt) => ({
+    topAnswerPrompts(indexable, limit).map((prompt) => ({
       href: `/answers/${encodeURIComponent(prompt.slug)}/`,
       label: rarestNounLabel(prompt.question),
     })),
@@ -316,14 +323,15 @@ export function answerPageLinks(prompts: readonly CatalogPrompt[], limit = 6): T
 }
 
 /**
- * Great-ape page first, then the largest prompt in each other category
+ * Great-ape page first, then the largest indexable prompt in each other category
  * until `extra` more pages are chosen.
  */
 export function popularAnswerLinks(catalog: readonly CatalogPrompt[], extra = 5): TextLink[] {
-  const first = catalog.find((prompt) => prompt.slug === 'great-ape-species');
+  const indexable = catalog.filter((prompt) => isIndexableAnswerSlug(prompt.slug));
+  const first = indexable.find((prompt) => prompt.slug === 'great-ape-species');
   const seen = new Set<CategoryKey>();
   if (first) seen.add(first.category);
-  const rest = [...catalog]
+  const rest = [...indexable]
     .filter((prompt) => prompt.slug !== first?.slug)
     .sort(
       (a, b) =>
@@ -467,6 +475,13 @@ export const CATEGORY_PAGES: Record<CategoryKey, CategoryPageCopy> = {
       'An animal prompt ranks accepted names. It does not rank how many animals are left in the wild.',
     emptyNote:
       'No animal trivia prompts are in the catalog yet. A species prompt will be linked here when one is published.',
+    strategy: {
+      heading: 'How animal prompts split species and aliases',
+      paragraphs: [
+        'Animal prompts follow Wikidata taxonomic entries rather than everyday umbrella words. On a narrow species prompt, typing a general label such as "gorilla" or "orangutan" is rejected because the list splits them into distinct living species such as Western gorilla, Eastern gorilla, Bornean orangutan, Sumatran orangutan, and Tapanuli orangutan.',
+        'Subspecies names are often stored as aliases on their parent species rather than as separate higher tiers. For example, Cross River gorilla maps to Western gorilla and mountain gorilla maps to Eastern gorilla. Checking whether a prompt asks for a living great ape or a broader ape species (which also includes gibbons and selected fossil apes) avoids accidental misses.',
+      ],
+    },
     faq: [
       {
         question: 'What is animal trivia in the Rarest Answer game?',
@@ -477,6 +492,16 @@ export const CATEGORY_PAGES: Record<CategoryKey, CategoryPageCopy> = {
         question: 'Is the rarest answer the animal with the fewest left alive?',
         answer:
           'No. The rank is how the name sits among the other accepted answers. How many animals are left in the wild is a different fact. The finding guide says that about the great-ape sample.',
+      },
+      {
+        question: 'Do scientific names or subspecies count on animal prompts?',
+        answer:
+          'Many prompts store binomial names and common subspecies as aliases on the species row. When an alias matches, it scores the tier of that species rather than creating a separate higher tier.',
+      },
+      {
+        question: 'How many animal prompts can I play here?',
+        answer:
+          'Every animal prompt in the catalog is playable in the round above, with no daily cap. Featured ranked answer guides are listed below so you can study how Wikipedia pageview tiers work across species lists.',
       },
     ],
   },
@@ -551,6 +576,13 @@ export const CATEGORY_PAGES: Record<CategoryKey, CategoryPageCopy> = {
         ],
       ],
     },
+    strategy: {
+      heading: 'How to score higher on sports prompts',
+      paragraphs: [
+        'Sports prompts cover active leagues, past championship winners, and international competitions. Because rankings come from 12-month English Wikipedia pageviews, globally famous franchises and recent champions almost always sit in Common or Familiar.',
+        'Look for smaller-market current teams, one-time title winners from earlier decades, or constructors and clubs outside the biggest media markets. Pay close attention to scope: a prompt asking for current MLB teams accepts only active franchises, whereas a Champions League or Formula One constructors prompt spans historical winners as well.',
+      ],
+    },
     faq: [
       {
         question: 'What is sports trivia in the Rarest Answer game?',
@@ -561,6 +593,16 @@ export const CATEGORY_PAGES: Record<CategoryKey, CategoryPageCopy> = {
         question: 'Does the winner of the match score more?',
         answer:
           'No. Winning is not the rank. A dynasty with a heavily viewed article is the common answer. A legal name with a less-viewed article can score higher.',
+      },
+      {
+        question: 'Do defunct teams or former names count on sports prompts?',
+        answer:
+          'Only when the prompt includes them. Active-league prompts accept current franchises (with stored short names and city aliases), while historical winner lists include past champions even if the team later moved or folded.',
+      },
+      {
+        question: 'Can I practice sports prompts with the timer off?',
+        answer:
+          'Yes. Toggle the 25-second timer off before starting a sports round to practice recalling smaller-market teams and past champions without affecting your daily streak.',
       },
     ],
   },

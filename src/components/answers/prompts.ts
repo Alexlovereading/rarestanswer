@@ -4,6 +4,7 @@
  * Optional `seoNoun` is read here; it is not on the shared Prompt type.
  */
 
+import { isIndexableAnswerSlug } from '~/config/indexable-answers';
 import { siteUrl } from '~/config/site';
 import { defaultLocale } from '~/i18n/routing';
 import { getUi } from '~/i18n/ui';
@@ -54,7 +55,14 @@ export function getPrompt(slug: string): PromptSeo | undefined {
 }
 
 export function relatedPrompts(prompt: PromptSeo): PromptSeo[] {
-  return selectRelated(prompt, getPrompts());
+  const indexable = getPrompts().filter(
+    (item) => item.slug === prompt.slug || isIndexableAnswerSlug(item.slug),
+  );
+  const selected = selectRelated(prompt, indexable);
+  if (selected.length > 0) return selected;
+  return indexable
+    .filter((item) => item.slug !== prompt.slug && item.category === prompt.category)
+    .slice(0, 6);
 }
 
 export function answerPath(slug: string): string {

@@ -165,10 +165,15 @@ const pagefindTitle = prompt.h1.replace(/:/g, ' -');
         {labels.playRarestAnswerGame}
       </a>
       <a class="btn-outline" href={playPath(prompt.slug)}>{labels.playPrompt}</a>
+      <a class="btn-outline" href={localizePath('/unlimited/', defaultLocale)}>{ui.nav.unlimited}</a>
       <a class="btn-outline gap-2" href={triviaPath(prompt.category)}>
         <Icon name="lucide:list" class="h-4 w-4" aria-hidden="true" />
         {labels.categoryTrivia.replace('{category}', label)}
       </a>
+      <a class="btn-outline gap-2" href={localizePath('/guides/how-to-find-rare-answers/', defaultLocale)}>
+        How to find rare answers
+      </a>
+      <a class="btn-outline gap-2" href={localizePath('/faq/', defaultLocale)}>{ui.footer.faq}</a>
       <a class="btn-outline gap-2" href={localizePath('/games/', defaultLocale)}>{ui.nav.games}</a>
       <a class="btn-outline gap-2" href={localizePath('/guides/', defaultLocale)}>{ui.nav.guides}</a>
     </div>
@@ -214,10 +219,28 @@ const pagefindTitle = prompt.h1.replace(/:/g, ' -');
         </p>
       )
     }
-    <p class="mt-3 text-sm">
+    <p class="mt-3 flex flex-wrap items-center gap-x-3 gap-y-1 text-sm">
       <a class="text-nav hover:underline" href={hubCategoryPath(prompt.category)}>
         {labels.allPrompts.replace('{category}', label)}
       </a>
+      {prompt.category !== 'animals' && (
+        <>
+          <span class="text-muted-foreground" aria-hidden="true">·</span>
+          <a class="text-nav hover:underline" href={triviaPath('animals')}>Animal Trivia</a>
+        </>
+      )}
+      {prompt.category !== 'sports' && (
+        <>
+          <span class="text-muted-foreground" aria-hidden="true">·</span>
+          <a class="text-nav hover:underline" href={triviaPath('sports')}>Sports Trivia</a>
+        </>
+      )}
+      <span class="text-muted-foreground" aria-hidden="true">·</span>
+      <a class="text-nav hover:underline" href={localizePath('/unlimited/', defaultLocale)}>Unlimited mode</a>
+      <span class="text-muted-foreground" aria-hidden="true">·</span>
+      <a class="text-nav hover:underline" href={localizePath('/guides/how-to-find-rare-answers/', defaultLocale)}>How to find rare answers</a>
+      <span class="text-muted-foreground" aria-hidden="true">·</span>
+      <a class="text-nav hover:underline" href={localizePath('/faq/', defaultLocale)}>FAQ</a>
     </p>
   </section>
 

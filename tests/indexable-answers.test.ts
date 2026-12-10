@@ -1,4 +1,5 @@
-import { readFileSync } from 'node:fs';
+import { readdirSync, readFileSync } from 'node:fs';
+import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { describe, expect, test } from 'vitest';
 import {
@@ -8,6 +9,7 @@ import {
   isIndexableAnswerSlug,
 } from '~/config/indexable-answers';
 import { TRENDING_PROMPT_SLUGS } from '~/config/trending-prompts';
+import { answerPageLinks, loadCatalog, popularAnswerLinks, promptsFor } from '~/lib/game/category-copy';
 import catalog from '~/data/prompts/index.json';
 
 const source = (path: string) =>
@@ -120,7 +122,71 @@ describe('lobby template deduplication', () => {
     },
   );
 
-  test('robots excludes unlimited prompt parameter copies', () => {
-    expect(source('src/pages/robots.txt.ts')).toContain('Disallow: /unlimited/?prompt=');
+  test('robots excludes unlimited prompt parameter copies and does not block /answers/', () => {
+    const robots = source('src/pages/robots.txt.ts');
+    expect(robots).toContain('Disallow: /unlimited/?prompt=');
+    expect(robots).not.toContain('Disallow: /answers');
+  });
+});
+
+describe('internal link equity concentration and core page coverage', () => {
+  test('popularAnswerLinks and answerPageLinks only emit indexable answer paths', () => {
+    const fullCatalog = loadCatalog();
+    const popular = popularAnswerLinks(fullCatalog, 8);
+    expect(popular.length).toBeGreaterThan(0);
+    for (const link of popular) {
+      expect(isIndexableAnswerPath(link.href), link.href).toBe(true);
+    }
+    for (const category of [
+      'geography', 'animals', 'food', 'sports', 'screen', 'music', 'science', 'history',
+    ] as const) {
+      const links = answerPageLinks(promptsFor(fullCatalog, category));
+      expect(links.length, category).toBeGreaterThanOrEqual(2);
+      for (const link of links) {
+        expect(isIndexableAnswerPath(link.href), `${category}: ${link.href}`).toBe(true);
+      }
+    }
+  });
+
+  test('hub, category, and related prompt templates filter answer links to indexable slugs', () => {
+    expect(source('src/pages/rarest-answers.astro')).toContain('isIndexableAnswerSlug');
+    expect(source('src/pages/trivia/[category].astro')).toContain('isIndexableAnswerSlug');
+    expect(source('src/components/answers/prompts.ts')).toContain('isIndexableAnswerSlug');
+  });
+
+  test('MDX content files do not link to non-indexable /answers/ pages', () => {
+    const wikiRoot = fileURLToPath(new URL('../src/content/wiki', import.meta.url));
+    const offenders: string[] = [];
+    const walk = (dir: string) => {
+      for (const entry of readdirSync(dir, { withFileTypes: true })) {
+        const full = join(dir, entry.name);
+        if (entry.isDirectory()) walk(full);
+        else if (entry.name.endsWith('.mdx') || entry.name.endsWith('.md')) {
+          const text = readFileSync(full, 'utf8');
+          for (const match of text.matchAll(/\]\((\/answers\/[a-z0-9-]+\/)\)/g)) {
+            const href = match[1];
+            if (href && !isIndexableAnswerPath(href)) {
+              offenders.push(`${entry.name} -> ${href}`);
+            }
+          }
+        }
+      }
+    };
+    walk(wikiRoot);
+    expect(offenders).toEqual([]);
+  });
+
+  test('homepage and answer pages link to core hubs (/unlimited/, /faq/, /guides/how-to-find-rare-answers/, /trivia/)', () => {
+    const home = source('src/pages/index.astro');
+    expect(home).toContain('/unlimited/');
+    expect(home).toContain('/faq/');
+    expect(home).toContain('/guides/how-to-find-rare-answers/');
+
+    const answerArticle = source('src/components/answers/PromptArticle.astro');
+    expect(answerArticle).toContain("'/unlimited/'");
+    expect(answerArticle).toContain("'/faq/'");
+    expect(answerArticle).toContain("'/guides/how-to-find-rare-answers/'");
+    expect(answerArticle).toContain("triviaPath('animals')");
+    expect(answerArticle).toContain("triviaPath('sports')");
   });
 });

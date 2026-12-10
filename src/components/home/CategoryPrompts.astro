@@ -13,8 +13,13 @@ import {
 interface Props {
   page: CategoryPageCopy;
   prompts: ReadonlyArray<CatalogPrompt & { title: string }>;
+  totalCount?: number;
 }
-const { page, prompts } = Astro.props;
+const { page, prompts, totalCount } = Astro.props;
+const countLine =
+  totalCount && totalCount > prompts.length
+    ? `${prompts.length} featured ranked ${page.keyword} guides (${totalCount} prompts playable above).`
+    : promptCountLine(page.keyword, prompts.length);
 ---
 
 <section id="prompts" class="category-prompts" aria-labelledby="prompts-title" data-pagefind-body>
@@ -24,7 +29,7 @@ const { page, prompts } = Astro.props;
     </div><div>
       <p class="eyebrow">{LOBBY.catalog}</p><h2 id="prompts-title">
         {promptSectionTitle(page.keyword)}
-      </h2><p class="prompt-count">{promptCountLine(page.keyword, prompts.length)}</p>
+      </h2><p class="prompt-count">{countLine}</p>
     </div>
   </header>
   {

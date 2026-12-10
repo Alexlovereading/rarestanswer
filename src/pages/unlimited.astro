@@ -45,9 +45,20 @@ if (pageDescription.length < 140 || pageDescription.length > 160) {
 if (UNLIMITED.title.length < 1 || UNLIMITED.h1.length < 1) {
   throw new Error('Unlimited labels are missing');
 }
-const faq = unlimitedFaq().filter(
-  (item) => !`${item.question} ${item.answer}`.toLowerCase().includes('krillion unlimited'),
-);
+const faq = [
+  ...unlimitedFaq().filter(
+    (item) => !`${item.question} ${item.answer}`.toLowerCase().includes('krillion unlimited'),
+  ),
+  {
+    question: 'How many prompts can appear in unlimited mode?',
+    answer: `Unlimited draws from all ${catalog.length} playable prompts across eight categories: geography, animals, food, sports, movies and TV, music, science, and history. Each new start deals a fresh seven-prompt round.`,
+  },
+  {
+    question: 'Can I practice just one topic instead of mixed categories?',
+    answer:
+      'Yes. Use any category trivia page — such as Animal Trivia or Sports Trivia — to drill a single topic with the same six tiers, optional 25-second timer, and Spotlight boost.',
+  },
+];
 const jsonLd: Record<string, unknown>[] = [
   videoGameJsonLd({
     name: pageTitle,
@@ -67,6 +78,7 @@ const links = [
   { href: '/games/games-like-krillion/', label: 'Games like Krillion' },
   { href: '/guides/how-to-find-rare-answers/', label: 'How to find rare answers' },
   { href: '/rarest-answers/', label: 'Browse the rarest answers' },
+  { href: '/faq/', label: 'Rarest Answer FAQ' },
 ];
 ---
 
@@ -128,6 +140,29 @@ const links = [
       <section class="reading-card" id="rarity">
         <h2 class="text-2xl font-bold tracking-tight text-foreground">How rarity is measured</h2>
         <p class="mt-3 text-foreground">{rarityBody}</p>
+      </section>
+
+      <section class="reading-card" id="practice-plan">
+        <h2 class="text-2xl font-bold tracking-tight text-foreground">
+          How to use unlimited mode for practice
+        </h2>
+        <p class="mt-3 text-foreground">
+          Start with the 25-second timer switched off so you can practice refusing the first famous
+          name that comes to mind. Once a second, less-viewed legal answer arrives naturally, turn
+          the clock back on and test whether you can spell it before time runs out.
+        </p>
+        <p class="mt-3 text-foreground">
+          Mixed unlimited rounds pull from all {catalog.length} prompts across eight categories. When
+          one topic trips you up, drill it directly on{' '}
+          <a class="text-nav underline underline-offset-2" href="/trivia/animals/">Animal Trivia</a>,{' '}
+          <a class="text-nav underline underline-offset-2" href="/trivia/sports/">Sports Trivia</a>, or
+          any other category page, read{' '}
+          <a class="text-nav underline underline-offset-2" href="/guides/how-to-find-rare-answers/">
+            how to find rare answers
+          </a>
+          , or check scoring and data details on the{' '}
+          <a class="text-nav underline underline-offset-2" href="/faq/">Rarest Answer FAQ</a>.
+        </p>
       </section>
 
       <section class="reading-card" id="tips">
