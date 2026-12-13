@@ -1,0 +1,87 @@
+---
+import { siteUrl } from '~/config/site';
+import { getUi } from '~/i18n/ui';
+import { CATEGORY_PAGES } from '~/lib/game/category-copy';
+import { geoPages, type GeoPageKey } from '~/lib/game/geo-pages';
+import { triviaPath } from '~/components/answers/prompts';
+
+interface Props {
+  pageKey: GeoPageKey;
+}
+
+const { pageKey } = Astro.props;
+const page = geoPages[pageKey];
+const ui = getUi('en').aiGuide;
+const { scenario, prompt: scenarioPrompt } = ui.pages[pageKey];
+const htmlGuide = page.path + page.guideAnchor;
+const prompt = [
+  scenarioPrompt,
+  ui.sourceInstruction,
+  new URL(htmlGuide, siteUrl).href,
+  new URL(page.markdown, siteUrl).href,
+].join('\n');
+const linkClass = 'inline-flex min-h-11 items-center text-nav underline underline-offset-2';
+---
+
+<section class="reading-card" lang="en" aria-labelledby="ai-game-guide-heading" data-ai-game-guide>
+  <h2 id="ai-game-guide-heading" class="text-2xl font-bold tracking-tight text-foreground">
+    {scenario}
+  </h2>
+  <p class="mt-3 text-foreground">
+    {ui.instructions}
+  </p>
+  <details class="rules-detail">
+    <summary class="min-h-11 py-3">{ui.preview}</summary>
+    <p class="mt-3 whitespace-pre-line break-words text-foreground" data-ai-prompt>{prompt}</p>
+    <button
+      type="button"
+      class="btn-outline mt-3 min-h-11"
+      data-ai-copy
+      data-copied={ui.copied}
+      data-copy-failed={ui.copyFailed}
+      hidden
+    >
+      {ui.copy}
+    </button>
+    <p class="mt-2 text-sm text-muted-foreground" role="status" data-ai-copy-status></p>
+  </details>
+  <ul class="mt-3 flex flex-wrap gap-x-5">
+    <li><a class={linkClass} href="https://chatgpt.com/" rel="noopener noreferrer" target="_blank">{ui.chatGpt}<span class="sr-only">{' '}{ui.newTab}</span></a></li>
+    <li><a class={linkClass} href="https://gemini.google.com/" rel="noopener noreferrer" target="_blank">{ui.gemini}<span class="sr-only">{' '}{ui.newTab}</span></a></li>
+    <li><a class={linkClass} href={htmlGuide}>{ui.html}</a></li>
+    <li><a class={linkClass} href={page.markdown} hreflang="en">{ui.markdown}</a></li>
+  </ul>
+  <nav aria-label={ui.practice}>
+    <p class="mt-3 font-medium">{ui.practice}</p>
+    <ul class="flex flex-wrap gap-x-5">
+      {page.practice.map((key) => (
+        <li><a class={linkClass} href={triviaPath(key)}>{CATEGORY_PAGES[key].h1}</a></li>
+      ))}
+    </ul>
+  </nav>
+</section>
+
+<style>
+  [data-ai-copy][hidden] {
+    display: none;
+  }
+</style>
+
+<script>
+  for (const guide of document.querySelectorAll('[data-ai-game-guide]')) {
+    const copy = guide.querySelector<HTMLButtonElement>('[data-ai-copy]');
+    const prompt = guide.querySelector('[data-ai-prompt]')?.textContent?.trim();
+    const status = guide.querySelector('[data-ai-copy-status]');
+    if (!copy || !prompt || !status || !navigator.clipboard?.writeText) continue;
+
+    copy.hidden = false;
+    copy.addEventListener('click', async () => {
+      try {
+        await navigator.clipboard.writeText(prompt);
+        status.textContent = copy.dataset.copied ?? '';
+      } catch {
+        status.textContent = copy.dataset.copyFailed ?? '';
+      }
+    });
+  }
+</script>

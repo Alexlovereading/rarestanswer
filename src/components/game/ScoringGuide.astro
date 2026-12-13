@@ -1,0 +1,14 @@
+---
+import { scoringGuide } from '~/lib/game/scoring-guide';
+import { getUi } from '~/i18n/ui';
+
+const { scoringHeading } = getUi('en').aiGuide;
+---
+
+<section id="rarity" class="reading-card" lang="en" aria-labelledby="rarity-heading">
+  <h2 id="rarity-heading" class="text-2xl font-bold tracking-tight text-foreground">
+    {scoringHeading}
+  </h2>
+  {scoringGuide.map((paragraph) => <p class="mt-3 text-foreground">{paragraph}</p>)}
+  <slot />
+</section>

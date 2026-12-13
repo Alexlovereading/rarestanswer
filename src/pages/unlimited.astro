@@ -6,6 +6,8 @@
 import LocaleLayout from '~/components/layout/LocaleLayout.astro';
 import GameApp from '~/components/game/GameApp.astro';
 import GameFaq from '~/components/game/GameFaq.astro';
+import AiGameGuide from '~/components/game/AiGameGuide.astro';
+import ScoringGuide from '~/components/game/ScoringGuide.astro';
 import RelatedLinks from '~/components/game/RelatedLinks.astro';
 import LobbyHero from '~/components/home/LobbyHero.astro';
 import LobbyContent from '~/components/home/LobbyContent.astro';
@@ -17,9 +19,9 @@ import {
   GUIDE_LINKS,
   UNLIMITED_TIPS,
   loadCatalog,
-  measureCopy,
   unlimitedFaq,
 } from '~/lib/game/category-copy';
+import { geoPages } from '~/lib/game/geo-pages';
 import { site } from '~/config/site';
 import { defaultLocale, locales } from '~/i18n/routing';
 import { simpleBreadcrumbJsonLd, videoGameJsonLd } from '~/lib/seo';
@@ -29,10 +31,6 @@ const locale = defaultLocale;
 const path = localizePath('/unlimited/', locale);
 const alternates = languageAlternates((loc) => localizePath('/unlimited/', loc), locales);
 const catalog = loadCatalog();
-const rarityBody = measureCopy(
-  catalog.map((entry) => entry.source),
-  'No prompts are loaded, so this page has no view count to quote.',
-);
 const pageTitle = 'Rarest Answer Unlimited: A Krillion Unlimited Alternative';
 const pageDescription =
   'Guess the rarest answer without a daily lock. Unlimited deals a new set each start, with the same tiers and Spotlight, scored by Wikipedia pageviews.';
@@ -86,6 +84,7 @@ const links = [
   locale={locale}
   title={pageTitle}
   description={pageDescription}
+  markdownAlternate={geoPages.unlimited.markdown}
   alternates={alternates}
   jsonLd={jsonLd}
   fullBleed
@@ -137,10 +136,7 @@ const links = [
         </p>
       </section>
 
-      <section class="reading-card" id="rarity">
-        <h2 class="text-2xl font-bold tracking-tight text-foreground">How rarity is measured</h2>
-        <p class="mt-3 text-foreground">{rarityBody}</p>
-      </section>
+      <ScoringGuide />
 
       <section class="reading-card" id="practice-plan">
         <h2 class="text-2xl font-bold tracking-tight text-foreground">
@@ -185,6 +181,7 @@ const links = [
     </div>
     <RelatedLinks title="Keep playing" links={links} />
     <GameFaq title="Unlimited round questions" items={faq} />
+    <AiGameGuide pageKey="unlimited" />
     <NovaCta />
   </LobbyContent>
 </LocaleLayout>

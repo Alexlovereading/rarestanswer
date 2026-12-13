@@ -4,16 +4,16 @@ description: "How to play the Rarest Answer game: up to seven shared daily promp
 category: guides
 image: '../../../../assets/covers/en-guides-how-to-play-rarest-answer.png'
 date: 2026-11-14
-lastModified: 2026-11-18
+lastModified: 2026-12-12
 tags: ["daily-games", "trivia", "strategy"]
 summary: "Rarest Answer is a browser trivia game with no account. A daily round deals up to seven prompts shared by everyone on your local date. A correct answer scores 5, 10, 20, 40, 70, or 100 from its stored tier. A miss, a pass, or a timeout scores nothing. Spotlight doubles one scored prompt per round."
 faq:
   - question: "How many prompts are in a daily round?"
-    answer: "Up to seven, and the same set for everyone on your local date. If more than seven categories have prompts, the extras rotate out. The round does not repeat a prompt or invent one to pad the seven. It resets at local midnight."
+    answer: "Up to seven, and the same set for everyone on your local date with the same prompt catalog. If more than seven categories have prompts, the extras rotate out. Each prompt appears at most once in the round. The next round becomes available at local midnight."
   - question: "What are the tiers and points?"
     answer: "Common 5, Familiar 10, Uncommon 20, Rare 40, Epic 70, and Legendary 100. Tier 6 is the least-viewed bucket on that prompt. Two different names can share a bucket. A miss, a pass, or a timeout scores 0."
   - question: "What is Spotlight?"
-    answer: "A once-per-round 2× boost. It doubles one prompt only when that prompt scores, so a miss, a pass, or a timeout does not spend it. Doubling Legendary is 200 points. Doubling Common is 10. You can turn it off before you submit."
+    answer: "A once-per-round 2× boost. It doubles one prompt only when that prompt scores, so a miss, a pass, or a timeout leaves the boost available. Doubling Legendary is 200 points. Doubling Common is 10. You can turn it off before you submit."
   - question: "Does a wrong guess end the prompt?"
     answer: "No. With the timer on, a wrong guess costs one second and you can try another name. The same guess again is rejected and does not cost a second. With the timer off, a wrong guess only shakes. Pass and a timeout both score 0."
   - question: "Do I need an account?"
@@ -36,7 +36,7 @@ Checking runs in this browser against the published prompt files. The [privacy p
 
 ## How does the daily round work?
 
-A daily round deals up to seven prompts, and everyone on the same local date gets that set. When more than seven categories have prompts, the extras sit out and the ones that sit out rotate with the date. The round does not repeat a prompt inside itself, and it does not invent a prompt to reach seven. It resets at local midnight. The daily screen counts down to that reset.
+A daily round deals up to seven prompts. The local date and published prompt catalog determine the set. When more than seven categories have prompts, the extras sit out and the ones that sit out rotate with the date. Each prompt appears at most once in the round. The next daily becomes available at local midnight. After you finish the current round, the daily screen counts down to the next one.
 
 The categories are geography, animals, food, sports, movies and TV, music, science, and history. A single category is its own page, for example [animal trivia](/trivia/animals/).
 
@@ -67,7 +67,7 @@ The steps between tiers are uneven: 5, then 10, then 20, then 30, then 30. A Rar
 
 ## What does Spotlight change?
 
-Spotlight is a 2× boost you arm once per round. It doubles the points of one prompt, and only if that prompt scores. Tap it again to turn it off before you submit. A miss, a pass, or a timeout does not spend it, so you can arm it on a later prompt.
+Spotlight is a 2× boost you can spend once per round. Tap it to arm it, or tap again to switch it off before you submit. A rejected guess leaves it armed on the current prompt. Pass and timeout clear the switch, so arm it again on a later prompt if you still want to use it.
 
 | Tier | Doubled |
 | --- | --- |
@@ -84,7 +84,7 @@ Spotlight is not a difficulty, a currency, or a second mode. Hold it for a speci
 
 ## What do a miss, a pass, and a timeout score?
 
-Each prompt gives you 25 seconds. A wrong guess costs one second and the box shakes. You can try a different name until the clock ends. If a miss uses the last second, the prompt ends at 0. Pass ends the prompt at 0. Running out of time ends it at 0.
+With the timer on, each prompt gives you 25 seconds. A new wrong guess costs one second and the box shakes. The game flags a repeated guess without charging another second. You can try a different name until the clock ends. If a miss uses the last second, the prompt ends at 0. Pass and timeout also end the prompt at 0.
 
 With the timer off, a wrong guess only shakes. Pass still scores 0. Turning the timer off does not change the tier values.
 
@@ -92,15 +92,21 @@ With the timer off, a wrong guess only shakes. Pass still scores 0. Turning the 
 
 The game reads the tier stored on the answer. It does not recompute fame while you type.
 
-The files are ranked inside one prompt. The signal is English Wikipedia pageviews, summed over the 12 complete months from November 2025 through October 2026. The interjections prompt is the exception: its source line is Wikidata lexemes plus English Wiktionary pageviews for the same window. A source line of `Wikidata + Wikipedia pageviews (2026-10)` means that window. The figure on an answer page is the sum, not an average month and not a count of what players typed.
+The files are ranked inside one prompt. The signal is English Wikipedia pageviews, summed over the 12 complete months from November 2025 through October 2026. The interjections prompt uses Wikidata lexemes and English Wiktionary views for the same window. A source line ending in `(2026-10)` gives the final month of that window. The figure on an answer page is the total across all twelve months. Player guesses have no effect on the ranking.
 
-Rarity is the inverted average-rank percentile of that sum, so 1 is the least viewed name in the prompt. Ties share a rarity. The cuts are Common below 0.2, Familiar below 0.4, Uncommon below 0.6, Rare below 0.8, Epic below 0.93, and Legendary from 0.93 up. Wikimedia's [page view reference](https://doc.wikimedia.org/generated-data-platform/aqs/analytics-api/reference/page-views.html) says those endpoints report views for Wikimedia projects, with data from 1 July 2015.
+Rarity ranges from 0 to 1. The game measures where a name falls in its prompt's pageview list, with fewer views earning a higher rarity. A unique least-viewed name has a rarity of 1. Equal view totals share the average of their ranks, so a tie at the low end can put those names below 1. The tiers start at 0 for Common, 0.2 for Familiar, 0.4 for Uncommon, 0.6 for Rare, 0.8 for Epic, and 0.93 for Legendary. Each lower bound is inclusive, and the game assigns the tier before rounding the stored rarity. Accepted answers without a verified pageview signal score Uncommon (20 points) and are left out of the percentile calculation. Wikimedia documents the underlying data in its [page view reference](https://doc.wikimedia.org/generated-data-platform/aqs/analytics-api/reference/page-views.html).
 
-Use the stored tier. Do not re-cut the list while the clock is running.
+Most candidate lists come from topic-specific Wikidata queries with filters for pages such as lists and disambiguation entries. For living species prompts, the queries exclude extinct taxa and require species rank. The Stranger Things prompt draws its candidates from Wikipedia cast and character entries. The builder checks that an article title matches the candidate name and treats missing, mismatched, or near-zero signals as unverified. A plausible name can be missing from the stored list. An accepted alternate spelling gets the same tier as the name it matches. The builder drops aliases shared by multiple answers or taken by another answer's name.
+
+## Where can I practice?
+
+Choose **Play** on a category page such as [animal trivia](/trivia/animals/) to start a scored round of up to seven prompts on that topic. Choose **Warm-up** for one familiar practice prompt from a shared shortlist that can be outside the category. Warm-up uses your timer setting and gives you a separate Spotlight to try. The practice result leaves your round score, Spotlight, and daily streak alone.
+
+Choose [Unlimited mode](/unlimited/) for a mixed-topic round. Turn the timer off before pressing Play and think of two names that fit each prompt. Submit the one you expect to be less familiar, then check its tier in the reveal. To practice retrieving a name within 25 seconds, reload the Unlimited page and turn the timer on before pressing Play. **Play again** starts immediately with your current timer setting. Category and Unlimited rounds leave your daily streak alone.
 
 ## What does the reveal show?
 
-After a prompt you see your tier and a six-part meter. A list of ten or fewer answers is shown in full, rarest first. A longer list shows the ten rarest and the ten most common, and says how many answers were available. A Legendary hit on eight names is a different result from a Legendary hit on a list of hundreds. The end screen adds the points and counts how many prompts landed in each tier.
+After a prompt you see your tier and a six-part meter. The reveal shows all ranked answers when there are ten or fewer. A longer list shows the ten rarest and ten most common ranked answers. Accepted answers without a verified pageview signal do not appear in those rankings. The end screen adds the points and counts how many prompts landed in each tier.
 
 The share text is colored squares, one per prompt, plus the score. It can also say "Spotlight used" and "No timer." It does not include the names you typed. You can copy that text or download an image.
 

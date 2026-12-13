@@ -87,12 +87,23 @@ describe('featured answer index policy', () => {
     expect(locale).toContain('<BaseLayout locale={locale} fullBleed={fullBleed} {...rest}>');
   });
 
-  test('llms.txt advertises featured guides while describing the full game catalog', () => {
-    const endpoint = source('src/pages/llms.txt.ts');
-    expect(endpoint).toContain('prompts.filter((entry) => isIndexableAnswerSlug(entry.slug))');
-    expect(endpoint).toContain('for (const prompt of featuredPrompts)');
-    expect(endpoint).toContain('all ${prompts.length} prompts');
-    expect(endpoint).toContain('${featuredPrompts.length} featured indexable answer guides');
+  test('llms.txt links to the full guide, which lists only featured answer pages', () => {
+    const shortEndpoint = source('src/pages/llms.txt.ts');
+    const fullEndpoint = source('src/pages/llms-full.txt.ts');
+    const answerEndpoint = source('src/pages/rarest-answers.md.ts');
+    const guide = source('src/lib/public-guide.ts');
+    const short = guide.slice(guide.indexOf('export function shortGuide'), guide.indexOf('export function homeGuide'));
+    const full = guide.slice(guide.indexOf('export async function fullGuide'));
+
+    expect(shortEndpoint).toContain("guideResponse(shortGuide(), 'text/plain')");
+    expect(fullEndpoint).toContain("guideResponse(await fullGuide(), 'text/plain')");
+    expect(answerEndpoint).toContain("guideResponse(rarestAnswersGuide(), 'text/markdown')");
+    expect(short).toContain('${siteUrl}/llms-full.txt');
+    expect(short).not.toContain('answerDirectory()');
+    expect(full).toContain('...answerDirectory()');
+    expect(guide).toContain('prompts.filter((prompt) => isIndexableAnswerSlug(prompt.slug))');
+    expect(guide).toContain('...featuredGuideSections(featured)');
+    expect(guide).toContain('${featured.length} answer guides from the game’s ${prompts.length}-prompt catalog');
   });
 });
 

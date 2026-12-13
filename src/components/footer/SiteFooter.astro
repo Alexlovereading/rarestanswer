@@ -10,6 +10,7 @@ import { getUi } from '~/i18n/ui';
 import { homeUrl, localizePath, recentPath, tagsPath } from '~/lib/url';
 import BrandMark from '~/components/layout/BrandMark.astro';
 import CategoryArt from '~/components/art/CategoryArt.astro';
+import AiResources from './AiResources.astro';
 import { Icon } from 'astro-icon/components';
 
 interface Props {
@@ -173,6 +174,7 @@ const legalLinks: Array<{ key: keyof typeof footer; path: string }> = [
             ))
           }
         </ul>
+        <AiResources />
       </div>
     </div>
 

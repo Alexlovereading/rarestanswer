@@ -49,6 +49,9 @@ for (const file of htmlFiles) {
     .replace(/\.html$/, '');
   knownPaths.add('/' + rel.replace(/\/$/, ''));
 }
+for (const file of walkFiles(DIST, { exts: ['.md'] })) {
+  knownPaths.add('/' + path.relative(DIST, file).replace(/\\/g, '/'));
+}
 
 const HREF_RE = /href="(\/[^"]*)"/g;
 const broken = new Map<string, string[]>(); // link -> [pages...]

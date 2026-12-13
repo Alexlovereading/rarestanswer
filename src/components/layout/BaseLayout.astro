@@ -26,6 +26,7 @@ interface Props {
   title: string;
   description: string;
   locale: string;
+  markdownAlternate?: string;
   /** Per-page alternates for hreflang. */
   alternates?: Array<{ hreflang: string; href: string }>;
   /** og:image override (absolute URL). Defaults to hero.webp. */
@@ -88,6 +89,7 @@ const {
   title,
   description,
   locale,
+  markdownAlternate,
   alternates = [],
   image = `${siteUrl}/images/hero.webp`,
   jsonLd = [],
@@ -206,6 +208,9 @@ const privacyLabel = consent?.privacyLabel ?? footerStrings.privacyPolicy ?? 'Pr
       <meta name="robots" content="max-image-preview:large" />
     )}
     <link rel="canonical" href={canonicalUrl} />
+    {markdownAlternate && (
+      <link rel="alternate" type="text/markdown" hreflang="en" href={new URL(markdownAlternate, siteUrl).href} />
+    )}
 
     {/* hreflang alternates */}
     {alternates.map((alt) => <link rel="alternate" hreflang={alt.hreflang} href={alt.href} />)}

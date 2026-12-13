@@ -7,6 +7,8 @@
 import LocaleLayout from '~/components/layout/LocaleLayout.astro';
 import GameApp from '~/components/game/GameApp.astro';
 import GameFaq from '~/components/game/GameFaq.astro';
+import AiGameGuide from '~/components/game/AiGameGuide.astro';
+import ScoringGuide from '~/components/game/ScoringGuide.astro';
 import RelatedLinks from '~/components/game/RelatedLinks.astro';
 import SpotlightStrip from '~/components/home/SpotlightStrip.astro';
 import LobbyHero from '~/components/home/LobbyHero.astro';
@@ -26,10 +28,10 @@ import {
   HOME_TIPS,
   HOME_ROUND,
   loadCatalog,
-  measureCopy,
   popularAnswerLinks,
-  tierSentence,
 } from '~/lib/game/category-copy';
+import { geoPages } from '~/lib/game/geo-pages';
+import { scoringGuide } from '~/lib/game/scoring-guide';
 import { defaultLocale, locales } from '~/i18n/routing';
 import { videoGameJsonLd, websiteJsonLd } from '~/lib/seo';
 import { absoluteUrl, homeUrl, languageAlternates } from '~/lib/url';
@@ -37,13 +39,9 @@ import { absoluteUrl, homeUrl, languageAlternates } from '~/lib/url';
 const locale = defaultLocale;
 const alternates = languageAlternates((loc) => homeUrl(loc), locales);
 const catalog = loadCatalog();
-const rarityBody = measureCopy(
-  catalog.map((entry) => entry.source),
-  'No prompts are loaded, so this page has no view count to quote.',
-);
 const faq = HOME_FAQ.map((item) =>
   item.question.toLowerCase().includes('how is rarity')
-    ? { question: item.question, answer: `${rarityBody} ${tierSentence()}` }
+    ? { question: item.question, answer: scoringGuide[1] }
     : item,
 );
 const jsonLd: Record<string, unknown>[] = [
@@ -72,6 +70,7 @@ const links = [
   locale={locale}
   title={HOME.title}
   description={HOME.description}
+  markdownAlternate={geoPages.daily.markdown}
   alternates={alternates}
   jsonLd={jsonLd}
   fullBleed
@@ -123,15 +122,13 @@ const links = [
         </details>
       </section>
 
-      <section class="reading-card" id="rarity">
-        <h2 class="text-2xl font-bold tracking-tight text-foreground">How rarity is measured</h2>
-        <p class="mt-3 text-foreground">{rarityBody}</p>
+      <ScoringGuide>
         <p class="mt-3 text-foreground">
-          Each published prompt has its ranking on
+          Browse featured rankings on
           <a class="text-nav underline underline-offset-2" href="/rarest-answers/">rarest answers</a
           >.
         </p>
-      </section>
+      </ScoringGuide>
 
       <section class="reading-card" id="tips">
         <h2 class="text-2xl font-bold tracking-tight text-foreground">
@@ -220,6 +217,7 @@ const links = [
     </section>
     <RelatedLinks id="more-ways" title="More ways to play" links={links} />
     <GameFaq title="Rarest Answer questions" items={faq} />
+    <AiGameGuide pageKey="daily" />
     <NovaCta />
   </LobbyContent>
 </LocaleLayout>

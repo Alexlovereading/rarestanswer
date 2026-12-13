@@ -16,6 +16,8 @@ The same site publishes an index of prompts, guides, and unofficial pages about 
 | Other daily games | `/games/` |
 | Guides | `/guides/` |
 
+The public text guides are rebuilt with the site. `/llms.txt` is a short index, and `/llms-full.txt` covers scoring, categories, games, and featured answer guides. The daily game, unlimited game, and answer hub each link to their own Markdown guide.
+
 Domain placeholder: `rarestanswer.xyz`, via the `SITE_URL` environment variable. Do not hardcode the host in page code.
 
 ## Local development
@@ -45,7 +47,7 @@ Compiled prompts live in `src/data/prompts/`:
 
 `pnpm build-prompts` (`package.json`, `scripts/build-prompts.ts`) queries the Wikidata SPARQL endpoint and the Wikipedia or Wiktionary pageviews API, caches responses under `.cache/build-prompts/`, and rewrites that folder.
 
-The shipped catalog is **276 prompts**: geography 37, animals 51, food 33, sports 31, screen 30, music 31, science 32, history 31. Each category has at least 30. Great ape species (8 answers), Stranger Things characters (129), and English interjections (346, ranked by Wiktionary pageviews) are included. Sources on the files name Wikidata plus English Wikipedia pageviews for October 2026, except the interjection list, which uses Wiktionary pageviews for the same month.
+The shipped catalog is **276 prompts**: geography 37, animals 51, food 33, sports 31, screen 30, music 31, science 32, history 31. Each category has at least 30. Great ape species (8 answers), Stranger Things characters (129), and English interjections (346, ranked by Wiktionary pageviews) are included. The October 2026 source label marks the last month of the November 2025 to October 2026 pageview window. Most prompts pair Wikidata with English Wikipedia pageviews. Interjections use Wiktionary pageviews, and the Stranger Things prompt uses Wikipedia cast and character lists. See `/data-updates/` for dataset provenance.
 
 ## Deploy to Cloudflare Pages
 

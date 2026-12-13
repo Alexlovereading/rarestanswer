@@ -36,6 +36,31 @@
   Cache-Control: public, max-age=300, must-revalidate
   X-Robots-Tag: noindex, nofollow
 
+# Public guides are generated on each deploy. Keep the Markdown copies
+# crawlable while the HTML pages remain the search results.
+/llms.txt
+  Content-Type: text/plain; charset=utf-8
+  Cache-Control: public, max-age=300, must-revalidate
+
+/llms-full.txt
+  Content-Type: text/plain; charset=utf-8
+  Cache-Control: public, max-age=300, must-revalidate
+
+/index.md
+  Content-Type: text/markdown; charset=utf-8
+  Cache-Control: public, max-age=300, must-revalidate
+  X-Robots-Tag: noindex
+
+/unlimited.md
+  Content-Type: text/markdown; charset=utf-8
+  Cache-Control: public, max-age=300, must-revalidate
+  X-Robots-Tag: noindex
+
+/rarest-answers.md
+  Content-Type: text/markdown; charset=utf-8
+  Cache-Control: public, max-age=300, must-revalidate
+  X-Robots-Tag: noindex
+
 # Static images change only on deploy and have no content hash — one day
 # plus stale-while-revalidate keeps repeat views fast without serving
 # outdated screenshots after an update.

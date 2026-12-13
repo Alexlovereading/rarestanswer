@@ -783,6 +783,7 @@ parity 由 `tests/tutorials.test.ts` 钉死。路由：`/landing/tutorials/`（h
 - 仅 30 篇精选答案页保持可索引并进入 sitemap（`src/config/indexable-answers.ts`）；其余仍可访问并保留 `noindex, follow`。精选页的 `ItemList` 与可见排名表一致，不纳入未排名答案；`FAQPage` 只标记页面首条题材专属问答，不承诺 Google 富结果。
 - 答案页说明发布者、可核对的来源和统计窗口、题内稀有度与分数的关系，以及答案表用于查验游戏结果；附数据更正入口和方法链接。页面浏览量不是玩家作答频率，也不表示物种濒危程度。
 - `/answers/great-ape-species/` 只列现生大猿（great apes）；`/answers/ape-species/` 同时涵盖现生大猿、长臂猿及部分化石猿类。广义页标题括号写明 great apes are included，避免被读成排除现生大猿。两页保留各自 canonical 和 sitemap URL，并通过主题链接互相说明适用范围。
+- 公开文本入口为 `/llms.txt` 短索引、`/llms-full.txt` 完整指南及每日、无限、答案索引三页的 Markdown 副本。指南与 HTML 复用计分说明和公开目录，答案链接使用精选白名单。Markdown 通过对应 HTML 的 alternate 发现，规范 HTML URL 继续使用 `/sitemap-index.xml`。
 
 ### 8.3 sitemap 生成规则（关键！）
 

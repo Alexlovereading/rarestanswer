@@ -1,5 +1,41 @@
 {
   "$schema": "../../docs/home.schema.json",
+  "aiGuide": {
+    "resources": "Resources for AI agents",
+    "instructions": "Preview and copy the prompt, then open an AI chat to paste it. You can also read the guide directly.",
+    "preview": "Preview prompt",
+    "copy": "Copy prompt",
+    "copied": "Prompt copied.",
+    "copyFailed": "Select the prompt text and copy it manually.",
+    "chatGpt": "Open ChatGPT",
+    "gemini": "Open Gemini",
+    "newTab": "(opens in a new tab)",
+    "html": "Read HTML guide",
+    "markdown": "Read Markdown",
+    "practice": "Practice by category",
+    "sourceInstruction": "Use either official Rarest Answer guide as your source.",
+    "scoringHeading": "How rarity is measured",
+    "correctionsIntro": "Check",
+    "correctionsLink": "data updates",
+    "correctionsEnd": "for changes to rankings and accepted answers.",
+    "pages": {
+      "daily": {
+        "markdownLabel": "Daily game Markdown",
+        "scenario": "Learn the daily round before playing",
+        "prompt": "Explain how a daily Rarest Answer round works for a first-time player. Cover accepted answers, the optional timer, and when to use Spotlight. Use a hypothetical example and leave out current daily prompts and answers."
+      },
+      "unlimited": {
+        "markdownLabel": "Unlimited mode Markdown",
+        "scenario": "Plan an untimed practice round",
+        "prompt": "Make a short Rarest Answer practice plan. Start with the timer off, then explain how to compare two plausible answers for the same prompt and when to turn the timer back on. Use a hypothetical example and leave out current daily prompts and answers."
+      },
+      "answers": {
+        "markdownLabel": "Rarest answers Markdown",
+        "scenario": "Learn to read an answer ranking",
+        "prompt": "Explain how to read a Rarest Answer ranking, including what the pageview tiers measure and how an accepted answer with no pageview data is treated. Use a hypothetical example and leave out current daily prompts and answers."
+      }
+    }
+  },
   "houseAds": {
     "sponsored": "Sponsored",
     "privacySponsoredLinks": "Sponsored links are paid or affiliate placements served as local images and links without third-party scripts or cookies; the destination site applies its own privacy policy when you follow a link.",
