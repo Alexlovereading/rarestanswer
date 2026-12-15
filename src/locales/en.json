@@ -204,6 +204,15 @@
     "readThis": "Read",
     "readTheGuide": "Read the guide",
     "backToTop": "Back to top",
+    "moreDailyGames": {
+      "eyebrow": "More daily games",
+      "title": "More daily games like this",
+      "description": "Looking for more daily trivia, word, and puzzle games? Browse the directory on DLE Central.",
+      "cta": "DLE Central",
+      "compactTitle": "More daily games like this",
+      "compactNote": "Daily trivia, word & puzzle games",
+      "compactCta": "DLE Central"
+    },
     "categories": {
       "geography": "Geography",
       "animals": "Animals",

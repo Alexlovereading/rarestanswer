@@ -6,6 +6,7 @@
  */
 import LocaleLayout from '~/components/layout/LocaleLayout.astro';
 import GameApp from '~/components/game/GameApp.astro';
+import MoreDailyGames from '~/components/game/MoreDailyGames.astro';
 import GameFaq from '~/components/game/GameFaq.astro';
 import AiGameGuide from '~/components/game/AiGameGuide.astro';
 import ScoringGuide from '~/components/game/ScoringGuide.astro';
@@ -91,6 +92,7 @@ const links = [
   </LobbyHero>
 
   <LobbyContent>
+    <MoreDailyGames locale={locale} />
     <HowToStrip />
     <TierLadder />
     <CategoryDeck catalog={catalog} />
