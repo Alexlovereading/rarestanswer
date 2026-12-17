@@ -29,9 +29,8 @@ import {
 import { getUi } from '~/i18n/ui';
 import { defaultLocale } from '~/i18n/routing';
 import { ANSWER_SCOPE_LINKS } from '~/config/answer-seo';
+import { ANSWER_INSIGHTS } from '~/config/answer-insights';
 import { rarestKeywordAnchor } from '~/config/trending-prompts';
-import { site } from '~/config/site';
-import { TIERS } from '~/lib/game/types';
 import { homeUrl, localizePath } from '~/lib/url';
 
 interface Props {
@@ -51,8 +50,8 @@ const othersInCategory = getPrompts().some(
 const rows = comparisonRows(prompt.answers);
 const note = comparisonNote(prompt.answers);
 const scopeLink = ANSWER_SCOPE_LINKS[prompt.slug];
+const insight = ANSWER_INSIGHTS[prompt.slug];
 const sourceKind = measureKind(prompt.source);
-const pointTiers = TIERS.map(({ name, points }) => `${name} (${points})`).join(', ');
 const pagefindTitle = prompt.h1.replace(/:/g, ' -');
 ---
 
@@ -82,7 +81,7 @@ const pagefindTitle = prompt.h1.replace(/:/g, ' -');
         </p>
       )}
       <div class="mt-4 flex flex-wrap items-center gap-3">
-        <a class="btn-primary min-h-11 gap-2" href={playPath(prompt.slug)}>
+        <a class="btn-primary min-h-11 gap-2" href={playPath(prompt.slug)} rel="nofollow">
           <Icon name="lucide:play" class="h-4 w-4" aria-hidden="true" />
           {labels.playPrompt}
         </a>
@@ -131,6 +130,18 @@ const pagefindTitle = prompt.h1.replace(/:/g, ' -');
   </p>
 
   {
+    insight && (
+      <section class="mt-8 rounded-2xl border border-border bg-card p-5" aria-labelledby="topic-insight">
+        <h2 id="topic-insight" class="text-xl font-bold tracking-tight">{insight.heading}</h2>
+        <p class="mt-2 leading-relaxed text-foreground">{insight.summary}</p>
+        <p class="mt-2 text-sm leading-relaxed text-muted-foreground">
+          <strong class="text-foreground">Strategy tip:</strong> {insight.strategy}
+        </p>
+      </section>
+    )
+  }
+
+  {
     prompt.guide.length > 0 && (
       <div class="mt-8 flex flex-col gap-4 leading-relaxed">
         {prompt.guide.map((paragraph) => (
@@ -164,18 +175,12 @@ const pagefindTitle = prompt.h1.replace(/:/g, ' -');
         <Icon name="lucide:play" class="h-4 w-4" aria-hidden="true" />
         {labels.playRarestAnswerGame}
       </a>
-      <a class="btn-outline" href={playPath(prompt.slug)}>{labels.playPrompt}</a>
+      <a class="btn-outline" href={playPath(prompt.slug)} rel="nofollow">{labels.playPrompt}</a>
       <a class="btn-outline" href={localizePath('/unlimited/', defaultLocale)}>{ui.nav.unlimited}</a>
       <a class="btn-outline gap-2" href={triviaPath(prompt.category)}>
         <Icon name="lucide:list" class="h-4 w-4" aria-hidden="true" />
         {labels.categoryTrivia.replace('{category}', label)}
       </a>
-      <a class="btn-outline gap-2" href={localizePath('/guides/how-to-find-rare-answers/', defaultLocale)}>
-        How to find rare answers
-      </a>
-      <a class="btn-outline gap-2" href={localizePath('/faq/', defaultLocale)}>{ui.footer.faq}</a>
-      <a class="btn-outline gap-2" href={localizePath('/games/', defaultLocale)}>{ui.nav.games}</a>
-      <a class="btn-outline gap-2" href={localizePath('/guides/', defaultLocale)}>{ui.nav.guides}</a>
     </div>
     </div>
   </section>
@@ -236,9 +241,11 @@ const pagefindTitle = prompt.h1.replace(/:/g, ' -');
         </>
       )}
       <span class="text-muted-foreground" aria-hidden="true">·</span>
-      <a class="text-nav hover:underline" href={localizePath('/unlimited/', defaultLocale)}>Unlimited mode</a>
-      <span class="text-muted-foreground" aria-hidden="true">·</span>
       <a class="text-nav hover:underline" href={localizePath('/guides/how-to-find-rare-answers/', defaultLocale)}>How to find rare answers</a>
+      <span class="text-muted-foreground" aria-hidden="true">·</span>
+      <a class="text-nav hover:underline" href={localizePath('/games/', defaultLocale)}>{ui.nav.games}</a>
+      <span class="text-muted-foreground" aria-hidden="true">·</span>
+      <a class="text-nav hover:underline" href={localizePath('/guides/', defaultLocale)}>{ui.nav.guides}</a>
       <span class="text-muted-foreground" aria-hidden="true">·</span>
       <a class="text-nav hover:underline" href={localizePath('/faq/', defaultLocale)}>FAQ</a>
     </p>
@@ -247,11 +254,6 @@ const pagefindTitle = prompt.h1.replace(/:/g, ' -');
   <section class="mt-10" aria-labelledby="sources">
     <h2 id="sources" class="text-xl font-bold tracking-tight">{labels.sources}</h2>
     <p class="mt-3 text-sm leading-relaxed">{prompt.sourceNote}</p>
-    <p class="mt-3 text-sm leading-relaxed">
-      {labels.rankingCredit.replace('{publisher}', site.defaultAuthor ?? site.name)}
-      {' '}{labels.rankingScoring.replace('{tiers}', pointTiers)}
-      {' '}{labels.rankingPurpose}
-    </p>
     <ul class="mt-3 flex list-none flex-col gap-1 p-0 text-sm">
       {/wikidata/i.test(prompt.source) && (
         <li><a class="text-nav hover:underline" href="https://www.wikidata.org/">Wikidata</a></li>

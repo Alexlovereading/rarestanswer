@@ -252,6 +252,23 @@ loadWranglerPublicVars();
 // slash-free — normalize once here instead of at every key construction.
 const normalizePath = (p: string) => (p !== '/' && p.endsWith('/') ? p.slice(0, -1) : p);
 
+/**
+ * Utility, legal, and thin taxonomy routes that should stay reachable for users
+ * (footer / tag chips / compliance) without diluting XML sitemap crawl signals.
+ */
+const SITEMAP_EXCLUDED_PATHS = new Set([
+  '/privacy-policy',
+  '/terms-of-service',
+  '/copyright',
+  '/contact',
+  '/recent',
+  '/tags',
+]);
+
+function isExcludedUtilityPath(pagePath: string): boolean {
+  return SITEMAP_EXCLUDED_PATHS.has(pagePath) || pagePath.startsWith('/tags/');
+}
+
 /** /ja and /zh (including zh-tw) are removed. Do not submit those URLs. */
 function isRemovedLocalePath(pagePath: string): boolean {
   return /^\/(?:ja|zh)(?:\/|$|-)/.test(pagePath);
@@ -404,6 +421,7 @@ export default defineConfig({
         if (pagePath.startsWith('/answers/') && !isIndexableAnswerPath(pagePath)) return false;
         // /game-data/*.json is the lazy play payload, not a page.
         if (pagePath === '/game-data' || pagePath.startsWith('/game-data/')) return false;
+        if (isExcludedUtilityPath(pagePath)) return false;
         if (isRemovedLocalePath(pagePath)) return false;
         return (
           !noindexPaths.has(pagePath) && !(landingLinkEnabled && pagePath === '/')

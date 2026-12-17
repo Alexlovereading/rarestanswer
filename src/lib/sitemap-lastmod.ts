@@ -272,7 +272,17 @@ export function applyTruthfulLastmods(options: {
   articles: readonly ArticleLastmodRef[];
 }): void {
   const { map, repoRoot, locales, defaultLocale, articles } = options;
-  const dates = readGitCommitDates(repoRoot, ['src/data/prompts', 'src/pages']);
+  const insightsFile = 'src/config/answer-insights.ts';
+  const dates = readGitCommitDates(repoRoot, ['src/data/prompts', 'src/pages', insightsFile]);
+  const insightsDate = dates.get(insightsFile);
+  const insightSlugs = new Set<string>();
+  const insightsAbs = path.join(repoRoot, insightsFile);
+  if (insightsDate && fs.existsSync(insightsAbs)) {
+    const src = fs.readFileSync(insightsAbs, 'utf8');
+    for (const m of src.matchAll(/^\s*'?([a-z0-9-]+)'?:\s*\{/gm)) {
+      if (m[1]) insightSlugs.add(m[1]);
+    }
+  }
 
   for (const page of discoverConcretePages(repoRoot, locales, defaultLocale)) {
     setIfEmpty(map, page.path, dates.get(page.file));
@@ -281,7 +291,10 @@ export function applyTruthfulLastmods(options: {
   const byCategory = new Map<string, string>();
   let answersMax: string | undefined;
   for (const prompt of readPromptIdentities(repoRoot)) {
-    const iso = dates.get(prompt.file);
+    let iso = dates.get(prompt.file);
+    if (insightsDate && insightSlugs.has(prompt.slug)) {
+      iso = later(iso, insightsDate);
+    }
     if (!iso) continue;
     const answerPath = `/answers/${prompt.slug}`;
     // A repeated slug keeps the newer commit. Blind set would let readdir order win.

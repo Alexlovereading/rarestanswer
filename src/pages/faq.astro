@@ -34,7 +34,7 @@ const faq = {
     {
       question: 'How does a daily round work?',
       answer:
-        'A daily round is seven prompts. Everyone playing that day gets the same seven. The set resets at local midnight. Unlimited play is a separate mode at /unlimited/. A single category is at /trivia/<category>/ for geography, animals, food, sports, screen, music, science, and history. You can turn the timer off. Spotlight doubles the points for one prompt, once per round. The rule card is /guides/how-to-play-rarest-answer/.',
+        'A daily round is seven prompts. Everyone playing that day gets the same seven, and the set resets at local midnight. You can also play unlimited practice rounds or focus on a single category (geography, animals, food, sports, screen, music, science, or history). The 25-second timer can be turned off before starting, and Spotlight doubles the points for one prompt per round.',
     },
     {
       question: 'What are the score tiers?',
@@ -48,7 +48,7 @@ const faq = {
     {
       question: 'Where do the answers come from?',
       answer:
-        'Prompt lists are compiled from Wikidata (CC0) and Wikipedia or Wiktionary pageview counts. An answer is ranked only against the other answers to the same prompt. A real name can be missing when that public data does not include it. The index of prompts is /rarest-answers/. One prompt is /answers/<slug>/.',
+        'Prompt lists are compiled from Wikidata (CC0) and ranked using 12-month English Wikipedia or Wiktionary pageview totals. Every answer is ranked only against the other accepted answers to the same prompt, so a real name can be missing when the underlying public dataset does not include it. Featured prompt rankings are browsable on the Rarest Answers hub.',
     },
     {
       question: 'Is Rarest Answer affiliated with Krillion or the other games on this site?',
@@ -57,7 +57,7 @@ const faq = {
     {
       question: 'Are there ads, analytics, or comments?',
       answer:
-        'The game is free to play. Google Analytics and Google AdSense load only after you accept the cookie banner, and only when their environment variables are set. Adsterra units follow the same consent gate and the same empty-means-off rule. Cloudflare Web Analytics is cookieless and loads only when its token is set, without waiting for the banner. VibeCafé loads only when both of its variables are set, and it also does not wait for the banner. giscus comments load only when the giscus variables are set. The repository ships those identifiers blank. Details are on /privacy-policy/.',
+        'The game is free to play. Google Analytics and Google AdSense load only after you accept the cookie banner, and only when configured. Cookieless analytics (such as Plausible or Cloudflare Web Analytics) may run without cookies when enabled, and optional comments load only when configured. Full storage and third-party details are listed in the Privacy Policy.',
     },
     {
       question: 'How is unlimited mode different from the daily round?',
@@ -143,11 +143,48 @@ const jsonLd = [
       </a>
       , review methodology on{' '}
       <a class="text-nav underline underline-offset-2" href={localizePath('/about/', locale)}>About</a>
-      , or check cookie and storage details in the{' '}
-      <a class="text-nav underline underline-offset-2" href={localizePath('/privacy-policy/', locale)}>
-        Privacy Policy
+      , or check published revisions on{' '}
+      <a class="text-nav underline underline-offset-2" href={localizePath('/data-updates/', locale)}>
+        Data updates
       </a>
       .
     </p>
+  </section>
+  <section class="mx-auto mt-8 max-w-3xl rounded-2xl border border-border bg-card p-6" aria-labelledby="faq-see-also">
+    <h2 id="faq-see-also" class="text-xl font-bold tracking-tight text-foreground">
+      See Also
+    </h2>
+    <ul class="mt-3 grid gap-2 text-sm sm:grid-cols-2">
+      <li>
+        <a class="text-nav underline underline-offset-2" href={localizePath('/', locale)}>
+          Play today&apos;s Rarest Answer daily game
+        </a>
+      </li>
+      <li>
+        <a class="text-nav underline underline-offset-2" href={localizePath('/answers/great-ape-species/', locale)}>
+          Rarest species of great ape (all 8 ranked)
+        </a>
+      </li>
+      <li>
+        <a class="text-nav underline underline-offset-2" href={localizePath('/answers/countries-in-africa/', locale)}>
+          Rarest country in Africa (all 54 ranked)
+        </a>
+      </li>
+      <li>
+        <a class="text-nav underline underline-offset-2" href={localizePath('/answers/chemical-elements/', locale)}>
+          Rarest chemical element (all 118 ranked)
+        </a>
+      </li>
+      <li>
+        <a class="text-nav underline underline-offset-2" href={localizePath('/answers/disney-animated-films/', locale)}>
+          Rarest Walt Disney Animation Studios film
+        </a>
+      </li>
+      <li>
+        <a class="text-nav underline underline-offset-2" href={localizePath('/guides/best-unlimited-trivia-games/', locale)}>
+          Best unlimited trivia games compared
+        </a>
+      </li>
+    </ul>
   </section>
 </LocaleLayout>

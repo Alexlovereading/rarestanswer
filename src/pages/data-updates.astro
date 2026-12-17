@@ -82,7 +82,7 @@ try {
       sourceMonth: sourceMonth.value,
       viewStart,
       viewEnd,
-      sentence: `The script sums monthly pageviews ${range}, labeled ${sourceMonth.value} on each prompt file (VIEW_START ${viewStart.value}, VIEW_END ${viewEnd.value}).`,
+      sentence: `Rankings sum monthly English Wikipedia or Wiktionary pageviews ${range}, labeled ${sourceMonth.value} on each prompt file.`,
     };
   }
 } catch {
@@ -303,23 +303,9 @@ const description = `See corrections to Rarest Answer’s ${catalog.length} triv
   }
   {
     windowRead ? (
-      <>
-        <p>{windowRead.sentence}</p>
-        <p>
-          In <code>scripts/data/prompt-defs.ts</code>, SOURCE_MONTH is {windowRead.sourceMonth},
-          VIEW_START is {windowRead.viewStart.value}, and VIEW_END is {windowRead.viewEnd.value}.
-        </p>
-        {
-          windowRead.viewStart.note && (
-            <p>The comment on VIEW_START says: {windowRead.viewStart.note}</p>
-          )
-        }
-        {
-          windowRead.viewEnd.note && <p>The comment on VIEW_END says: {windowRead.viewEnd.note}</p>
-        }
-      </>
+      <p>{windowRead.sentence}</p>
     ) : (
-      <p>The pageview-window constants could not be read for this build. The source lines above are the labels on the prompt files.</p>
+      <p>The pageview-window range is recorded on each prompt file&apos;s source line above.</p>
     )
   }
   {
@@ -340,4 +326,14 @@ const description = `See corrections to Rarest Answer’s ${catalog.length} triv
       </>
     )
   }
+  <h2>See Also</h2>
+  <ul>
+    <li><a href="/">Play today&apos;s Rarest Answer daily game</a></li>
+    <li><a href="/rarest-answers/">Browse all 30 featured Rarest Answers rankings</a></li>
+    <li><a href="/answers/great-ape-species/">Rarest species of great ape (8 ranked)</a></li>
+    <li><a href="/answers/countries-in-africa/">Rarest country in Africa (54 ranked)</a></li>
+    <li><a href="/answers/chemical-elements/">Rarest chemical element (118 ranked)</a></li>
+    <li><a href="/answers/james-bond-films/">Rarest James Bond film (28 ranked)</a></li>
+    <li><a href="/faq/">Rarest Answer FAQ: rules, tiers, and data sources</a></li>
+  </ul>
 </LegalPage>

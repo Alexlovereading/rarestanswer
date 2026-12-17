@@ -8,6 +8,7 @@ import {
   isIndexableAnswerPath,
   isIndexableAnswerSlug,
 } from '~/config/indexable-answers';
+import { ANSWER_INSIGHTS } from '~/config/answer-insights';
 import { TRENDING_PROMPT_SLUGS } from '~/config/trending-prompts';
 import { answerPageLinks, loadCatalog, popularAnswerLinks, promptsFor } from '~/lib/game/category-copy';
 import catalog from '~/data/prompts/index.json';
@@ -199,5 +200,37 @@ describe('internal link equity concentration and core page coverage', () => {
     expect(answerArticle).toContain("'/guides/how-to-find-rare-answers/'");
     expect(answerArticle).toContain("triviaPath('animals')");
     expect(answerArticle).toContain("triviaPath('sports')");
+    expect(answerArticle).toContain('rel="nofollow"');
+  });
+
+  test('every featured answer slug has a unique editorial insight', () => {
+    const headings = new Set<string>();
+    const summaries = new Set<string>();
+    for (const slug of INDEXABLE_ANSWER_SLUGS) {
+      const insight = ANSWER_INSIGHTS[slug];
+      expect(insight, slug).toBeDefined();
+      expect(insight!.heading.length, slug).toBeGreaterThan(15);
+      expect(insight!.summary.length, slug).toBeGreaterThan(80);
+      expect(insight!.strategy.length, slug).toBeGreaterThan(40);
+      expect(headings.has(insight!.heading), `duplicate heading on ${slug}`).toBe(false);
+      expect(summaries.has(insight!.summary), `duplicate summary on ${slug}`).toBe(false);
+      headings.add(insight!.heading);
+      summaries.add(insight!.summary);
+    }
+  });
+
+  test('sitemap excludes legal, utility, and thin taxonomy routes', () => {
+    const config = source('astro.config.ts');
+    for (const excluded of [
+      '/privacy-policy',
+      '/terms-of-service',
+      '/copyright',
+      '/contact',
+      '/recent',
+      '/tags',
+    ]) {
+      expect(config, excluded).toContain(`'${excluded}'`);
+    }
+    expect(config).toContain("if (isExcludedUtilityPath(pagePath)) return false;");
   });
 });
