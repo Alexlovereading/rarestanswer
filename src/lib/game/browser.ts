@@ -76,7 +76,16 @@ import {
   type KeyValueStore,
   type PromptResult,
 } from './stats';
-import { TRACK, playStartedProps, roundCompletedProps, trackEvent, warmupProps } from './track';
+import {
+  TRACK,
+  answerSubmitProps,
+  gameStartProps,
+  playAgainProps,
+  roundCompleteProps,
+  shareResultProps,
+  trackEvent,
+  warmupStartProps,
+} from './track';
 import type { PromptIndexEntry } from './types';
 import { createGameEffects } from './effects';
 import { clockVisual, novaReaction } from './visuals';
@@ -299,6 +308,7 @@ function run(ui: Ui): void {
   if (ui.again) {
     ui.again.addEventListener('click', () => {
       stopCountdown();
+      trackEvent(TRACK.playAgain, playAgainProps(session.mode, session.category));
       dealFree(randomSeed());
       void startPrompt();
     });
@@ -557,9 +567,12 @@ function run(ui: Ui): void {
     ui.input.focus();
     // Count the round only after this prompt is on screen. A failed load,
     // a resume (results already exist), and See results do not start a round.
-    if (practiceSlug) trackEvent(TRACK.warmup, warmupProps(practiceSlug));
+    if (practiceSlug) trackEvent(TRACK.warmupStart, warmupStartProps(session.mode, practiceSlug));
     else if (session.results.length === 0) {
-      trackEvent(TRACK.playStarted, playStartedProps(session.mode, slug, requestedPrompt()));
+      trackEvent(
+        TRACK.gameStart,
+        gameStartProps(session.mode, slug, requestedPrompt(), session.category, session.noTimer),
+      );
     }
   }
 
@@ -628,6 +641,18 @@ function run(ui: Ui): void {
       session.results.push(row);
       persistDaily();
     }
+    trackEvent(
+      TRACK.answerSubmit,
+      answerSubmitProps({
+        mode: session.mode,
+        slug: current.slug,
+        outcome,
+        tier,
+        points: applied.points,
+        spotlight,
+        practice,
+      }),
+    );
     const prompt = current;
     const go = () => showReveal(prompt, row, typedAnswer, practice);
     if (row.outcome === 'hit' && !reduceMotion) {
@@ -788,7 +813,19 @@ function run(ui: Ui): void {
     persistDaily();
     paintStats();
     // Once per scored round. A later See results hits the recorded guard above.
-    trackEvent(TRACK.roundCompleted, roundCompletedProps(session.mode));
+    const hits = session.results.filter((row) => row.tier > 0).length;
+    trackEvent(
+      TRACK.roundComplete,
+      roundCompleteProps({
+        mode: session.mode,
+        category: session.category,
+        score: session.score.total,
+        hits,
+        prompts: session.results.length,
+        spotlightUsed: session.score.spotlightUsed,
+        noTimer: session.noTimer,
+      }),
+    );
   }
 
   function dealFree(seed: number): void {
@@ -1018,6 +1055,10 @@ function run(ui: Ui): void {
     if (typeof nav.share === 'function') {
       try {
         await nav.share({ title: PLAY.wordmark, text });
+        trackEvent(
+          TRACK.shareResult,
+          shareResultProps({ mode: session.mode, method: 'native_share', score: session.score.total }),
+        );
         ui.shareStatus.textContent = PLAY.shared;
         announce(ui, PLAY.shared);
         return;
@@ -1031,6 +1072,10 @@ function run(ui: Ui): void {
   async function copyText(text: string): Promise<void> {
     try {
       await navigator.clipboard.writeText(text);
+      trackEvent(
+        TRACK.shareResult,
+        shareResultProps({ mode: session.mode, method: 'copy_text', score: session.score.total }),
+      );
       ui.shareStatus.textContent = PLAY.copied;
       announce(ui, PLAY.resultCopied);
     } catch {
@@ -1067,6 +1112,10 @@ function run(ui: Ui): void {
       link.click();
       link.remove();
       URL.revokeObjectURL(url);
+      trackEvent(
+        TRACK.shareResult,
+        shareResultProps({ mode: session.mode, method: 'download_card', score: session.score.total }),
+      );
       ui.shareStatus.textContent = PLAY.downloaded;
       announce(ui, PLAY.downloaded);
     } catch {

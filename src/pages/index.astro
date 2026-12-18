@@ -33,6 +33,7 @@ import {
 } from '~/lib/game/category-copy';
 import { geoPages } from '~/lib/game/geo-pages';
 import { scoringGuide } from '~/lib/game/scoring-guide';
+import { TRACK } from '~/lib/game/track';
 import { defaultLocale, locales } from '~/i18n/routing';
 import { videoGameJsonLd, websiteJsonLd } from '~/lib/seo';
 import { absoluteUrl, homeUrl, languageAlternates } from '~/lib/url';
@@ -82,10 +83,20 @@ const links = [
         slot="end"
         class="btn-primary flex h-12 w-full items-center justify-center"
         href="/unlimited/"
+        data-track={TRACK.modeSwitchClick}
+        data-track-mode="unlimited"
+        data-track-source="daily-end"
       >
         Play unlimited
       </a>
-      <a slot="end" class="btn-outline flex h-12 w-full items-center justify-center" href="#ways">
+      <a
+        slot="end"
+        class="btn-outline flex h-12 w-full items-center justify-center"
+        href="#ways"
+        data-track={TRACK.modeSwitchClick}
+        data-track-mode="category"
+        data-track-source="daily-end"
+      >
         Pick a category
       </a>
     </GameApp>

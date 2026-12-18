@@ -1,6 +1,7 @@
 ---
 import { Icon } from 'astro-icon/components';
 import CategoryArt from '~/components/art/CategoryArt.astro';
+import { TRACK } from '~/lib/game/track';
 import {
   CATEGORY_PAGE_LIST,
   CATEGORY_HOOKS,
@@ -29,7 +30,14 @@ const { catalog } = Astro.props;
         const count = catalog.filter((prompt) => prompt.category === page.key).length;
         return (
           <li>
-            <a href={`/trivia/${page.key}/`} class="category-tile">
+            <a
+              href={`/trivia/${page.key}/`}
+              class="category-tile"
+              data-track={TRACK.modeSwitchClick}
+              data-track-mode="category"
+              data-track-category={page.key}
+              data-track-source="category-deck"
+            >
               <span class="tile-count">
                 {count} {LOBBY.prompts}
               </span>

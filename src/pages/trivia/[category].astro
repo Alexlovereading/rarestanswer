@@ -35,6 +35,7 @@ import {
   type CategoryPageCopy,
 } from '~/lib/game/category-copy';
 import { defaultLocale, locales } from '~/i18n/routing';
+import { TRACK } from '~/lib/game/track';
 import { simpleBreadcrumbJsonLd, urlListJsonLd, videoGameJsonLd } from '~/lib/seo';
 import { absoluteUrl, languageAlternates, localizePath } from '~/lib/url';
 
@@ -132,13 +133,23 @@ const links = [
     count={prompts.length}
   >
     <GameApp mode="category" category={page.key}>
-      <a slot="end" class="btn-outline flex h-12 w-full items-center justify-center" href="/">
+      <a
+        slot="end"
+        class="btn-outline flex h-12 w-full items-center justify-center"
+        href="/"
+        data-track={TRACK.modeSwitchClick}
+        data-track-mode="daily"
+        data-track-source="category-end"
+      >
         Back to the daily
       </a>
       <a
         slot="end"
         class="btn-outline flex h-12 w-full items-center justify-center"
         href="/unlimited/"
+        data-track={TRACK.modeSwitchClick}
+        data-track-mode="unlimited"
+        data-track-source="category-end"
       >
         Play unlimited
       </a>

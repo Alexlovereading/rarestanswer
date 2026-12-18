@@ -7,15 +7,16 @@
 # deliberately omitted: the apex domain may host sibling subdomains this site
 # does not control, and an HSTS pin (unlike a header) cannot be rolled back
 # quickly once browsers cache the max-age.
-# No Content-Security-Policy either: AdSense scripts + giscus/YouTube iframes
-# need per-fork allowlists, and one new vendor would silently break every
-# page for template users — the stable subset below never fights monetization.
+# Frame embedding is governed by Content-Security-Policy frame-ancestors (allowing
+# same-origin plus https://analytics.dlecentral.com for Alex Analytics Heatmaps)
+# instead of X-Frame-Options, without restricting script-src/connect-src so
+# AdSense scripts and giscus/YouTube iframes continue working cleanly.
 
 /*
   Cross-Origin-Opener-Policy: same-origin
   Cross-Origin-Resource-Policy: same-origin
   X-Content-Type-Options: nosniff
-  X-Frame-Options: SAMEORIGIN
+  Content-Security-Policy: frame-ancestors 'self' https://analytics.dlecentral.com
   Referrer-Policy: strict-origin-when-cross-origin
   Strict-Transport-Security: max-age=31536000
   Permissions-Policy: camera=(), microphone=(), geolocation=()

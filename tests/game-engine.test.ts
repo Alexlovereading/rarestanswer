@@ -70,11 +70,14 @@ import {
   TRACK,
   TRACK_NAME_MAX,
   TRACK_SLUG_PATTERN,
+  answerSubmitProps,
+  gameStartProps,
   isTrackSlug,
-  playStartedProps,
-  roundCompletedProps,
+  playAgainProps,
+  roundCompleteProps,
+  shareResultProps,
   trackEvent,
-  warmupProps,
+  warmupStartProps,
 } from '~/lib/game/track';
 import { drawShareCard } from '~/lib/game/share-card';
 import {
@@ -1112,7 +1115,7 @@ describe('noData answers and warm-up', () => {
   });
 });
 
-describe('plausible custom events', () => {
+describe('alex analytics custom events', () => {
   interface FakeEl {
     href: string;
     getAttribute(name: string): string | null;
@@ -1132,6 +1135,7 @@ describe('plausible custom events', () => {
       },
       closest(selector) {
         if (selector === '[data-track]' && attrs['data-track']) return el;
+        if (selector === 'a[href]' && attrs.href) return el;
         return null;
       },
     };
@@ -1140,7 +1144,7 @@ describe('plausible custom events', () => {
 
   function listenerSource(): string {
     const layout = readFileSync(join(root, 'src/components/layout/BaseLayout.astro'), 'utf8');
-    const start = layout.indexOf('{plausibleSrc &&');
+    const start = layout.indexOf('{alexConfig.enabled &&');
     const end = layout.indexOf('VibeCafé', start);
     expect(start).toBeGreaterThan(-1);
     expect(end).toBeGreaterThan(start);
@@ -1153,22 +1157,28 @@ describe('plausible custom events', () => {
     expect(layout.slice(0, start)).not.toContain("closest('[data-track]')");
     expect(layout.slice(end)).not.toContain("closest('[data-track]')");
     const listener = found[0];
-    expect(listener).toContain(TRACK.playPrompt);
-    expect(listener).toContain(TRACK.reportAnswer);
+    expect(listener).toContain(TRACK.playPromptClick);
+    expect(listener).toContain(TRACK.reportWrongAnswer);
     expect(listener).toContain(TRACK_SLUG_PATTERN);
     expect(listener).toContain(`name.length > ${TRACK_NAME_MAX}`);
-    expect(listener).not.toContain(TRACK.playStarted);
-    expect(listener).not.toContain(TRACK.roundCompleted);
-    expect(listener).not.toContain(TRACK.warmup);
+    expect(listener).not.toContain(TRACK.gameStart);
+    expect(listener).not.toContain(TRACK.roundComplete);
+    expect(listener).not.toContain(TRACK.warmupStart);
     expect(listener).not.toContain('?.');
     expect(listener).not.toContain('??');
     return listener;
   }
 
-  function boot(links: FakeEl[], plausible?: ((...args: unknown[]) => void) | null) {
+  function boot(
+    links: FakeEl[],
+    alex?: ((...args: unknown[]) => void) | null,
+    readyState?: string,
+  ) {
     const clicks: Array<(event: { target: unknown }) => void> = [];
+    const domReady: Array<() => void> = [];
     const rootAttrs: Record<string, string> = {};
     const document = {
+      readyState,
       documentElement: {
         getAttribute(name: string) {
           return rootAttrs[name] ?? null;
@@ -1180,13 +1190,14 @@ describe('plausible custom events', () => {
       querySelectorAll(selector: string) {
         return selector === 'a[href]' ? links : [];
       },
-      addEventListener(_type: string, fn: (event: { target: unknown }) => void) {
-        clicks.push(fn);
+      addEventListener(type: string, fn: (event: { target: unknown }) => void) {
+        if (type === 'click') clicks.push(fn);
+        if (type === 'DOMContentLoaded') domReady.push(() => fn({ target: null }));
       },
     };
     const sandbox = {
       window: {
-        plausible,
+        alex,
         location: { origin: 'https://rarestanswer.xyz' },
       },
       document,
@@ -1196,6 +1207,7 @@ describe('plausible custom events', () => {
     run();
     return {
       clicks,
+      domReady,
       rerun: run,
       click(target: unknown) {
         expect(clicks).toHaveLength(1);
@@ -1220,58 +1232,120 @@ describe('plausible custom events', () => {
     }
   });
 
-  test('play, warm-up, and completion props stay on mode and a public slug', () => {
-    expect(playStartedProps('unlimited', 'great-ape-species', 'great-ape-species')).toEqual({
+  test('gameplay event prop builders keep safe metadata and omit typed guesses', () => {
+    expect(
+      gameStartProps('unlimited', 'great-ape-species', 'great-ape-species', '', false),
+    ).toEqual({
       mode: 'unlimited',
       prompt: 'great-ape-species',
+      no_timer: false,
     });
-    expect(playStartedProps('unlimited', 'us-states', 'great-ape-species')).toEqual({
+    expect(gameStartProps('unlimited', 'us-states', 'great-ape-species', '', true)).toEqual({
       mode: 'unlimited',
+      no_timer: true,
     });
-    expect(playStartedProps('daily', 'us-states', null)).toEqual({ mode: 'daily' });
-    expect(playStartedProps('nope', 'us-states', 'us-states')).toEqual({ prompt: 'us-states' });
-    expect(warmupProps('planets-and-dwarf-planets')).toEqual({
+    expect(gameStartProps('daily', 'us-states', null, '', false)).toEqual({
+      mode: 'daily',
+      no_timer: false,
+    });
+    expect(gameStartProps('category', 'us-states', null, 'animals', false)).toEqual({
+      mode: 'category',
+      category: 'animals',
+      no_timer: false,
+    });
+    expect(warmupStartProps('daily', 'planets-and-dwarf-planets')).toEqual({
+      mode: 'daily',
       prompt: 'planets-and-dwarf-planets',
     });
-    expect(warmupProps('Ohio')).toEqual({});
-    expect(roundCompletedProps('category')).toEqual({ mode: 'category' });
-    expect(roundCompletedProps('nope')).toEqual({});
+    expect(warmupStartProps('daily', 'Ohio')).toEqual({ mode: 'daily' });
+    expect(
+      answerSubmitProps({
+        mode: 'daily',
+        slug: 'us-states',
+        outcome: 'hit',
+        tier: 5,
+        points: 10,
+        spotlight: true,
+        practice: false,
+      }),
+    ).toEqual({
+      mode: 'daily',
+      prompt: 'us-states',
+      outcome: 'hit',
+      tier: 5,
+      points: 10,
+      spotlight: true,
+      practice: false,
+    });
+    expect(
+      roundCompleteProps({
+        mode: 'category',
+        category: 'animals',
+        score: 34,
+        hits: 6,
+        prompts: 7,
+        spotlightUsed: true,
+        noTimer: false,
+      }),
+    ).toEqual({
+      mode: 'category',
+      category: 'animals',
+      score: 34,
+      hits: 6,
+      prompts: 7,
+      spotlight_used: true,
+      no_timer: false,
+    });
+    expect(shareResultProps({ mode: 'daily', method: 'copy_text', score: 28 })).toEqual({
+      mode: 'daily',
+      method: 'copy_text',
+      score: 28,
+    });
+    expect(playAgainProps('category', 'sports')).toEqual({
+      mode: 'category',
+      category: 'sports',
+    });
 
     const send = vi.fn();
     trackEvent(
-      TRACK.playStarted,
-      { mode: 'daily', prompt: 'us-states', typed: 'Ohio', score: '10' },
+      TRACK.gameStart,
+      { mode: 'daily', prompt: 'us-states', typed: 'Ohio', extra: 'nope' } as Record<
+        string,
+        string | number | boolean
+      >,
       send,
     );
-    expect(send).toHaveBeenCalledWith(TRACK.playStarted, {
-      props: { mode: 'daily', prompt: 'us-states' },
+    expect(send).toHaveBeenCalledWith('event', TRACK.gameStart, {
+      mode: 'daily',
+      prompt: 'us-states',
     });
     send.mockClear();
-    trackEvent(TRACK.playStarted, { mode: 'daily', prompt: 'Ohio' }, send);
-    expect(send).toHaveBeenCalledWith(TRACK.playStarted, { props: { mode: 'daily' } });
+    trackEvent(TRACK.gameStart, { mode: 'daily', prompt: 'Ohio' }, send);
+    expect(send).toHaveBeenCalledWith('event', TRACK.gameStart, { mode: 'daily' });
     send.mockClear();
-    trackEvent(TRACK.roundCompleted, { mode: 'nope', prompt: 'Ohio' }, send);
-    expect(send).toHaveBeenCalledWith(TRACK.roundCompleted);
+    trackEvent(TRACK.roundComplete, { mode: 'nope', prompt: 'Ohio' }, send);
+    expect(send).toHaveBeenCalledWith('event', TRACK.roundComplete);
     send.mockClear();
     trackEvent('', { mode: 'daily' }, send);
     trackEvent('x'.repeat(TRACK_NAME_MAX + 1), { mode: 'daily' }, send);
     expect(send).not.toHaveBeenCalled();
-    expect(() => trackEvent(TRACK.playStarted, { mode: 'daily' })).not.toThrow();
+    expect(() => trackEvent(TRACK.gameStart, { mode: 'daily' })).not.toThrow();
     expect(() =>
-      trackEvent(TRACK.playStarted, { mode: 'daily' }, () => {
+      trackEvent(TRACK.gameStart, { mode: 'daily' }, () => {
         throw new Error('blocked');
       }),
     ).not.toThrow();
   });
 
-  test('the game sends three outcome events and only the report link is a click target', () => {
+  test('the game sends gameplay outcome events and only the report link is a click target inside GameApp', () => {
     const browser = readFileSync(join(root, 'src/lib/game/browser.ts'), 'utf8');
-    expect(browser.match(/trackEvent\(/g)).toHaveLength(3);
-    expect(browser).toContain(
-      'trackEvent(TRACK.playStarted, playStartedProps(session.mode, slug, requestedPrompt()))',
-    );
-    expect(browser).toContain('trackEvent(TRACK.warmup, warmupProps(practiceSlug))');
-    expect(browser).toContain('trackEvent(TRACK.roundCompleted, roundCompletedProps(session.mode))');
+    expect(browser.match(/trackEvent\(/g)).toHaveLength(8);
+    expect(browser).toContain('TRACK.gameStart');
+    expect(browser).toContain('TRACK.warmupStart');
+    expect(browser).toContain('TRACK.answerSubmit');
+    expect(browser).toContain('TRACK.roundComplete');
+    expect(browser).toContain('TRACK.shareResult');
+    expect(browser).toContain('TRACK.playAgain');
 
     const app = readFileSync(join(root, 'src/components/game/GameApp.astro'), 'utf8');
     const play = app.slice(app.indexOf('data-game-play'), app.indexOf('data-game-warmup'));
@@ -1280,10 +1354,10 @@ describe('plausible custom events', () => {
     expect(play).not.toContain('data-track');
     expect(warmup).not.toContain('data-track');
     expect(app.match(/data-track=/g)).toHaveLength(1);
-    expect(app).toContain('data-track={TRACK.reportAnswer}');
+    expect(app).toContain('data-track={TRACK.reportWrongAnswer}');
   });
 
-  test('delegated [data-track] clicks tag answer-page links and omit typed guesses', () => {
+  test('delegated [data-track] clicks tag answer-page links, forward mode/referral attrs, and omit typed guesses', () => {
     const play = anchor('/unlimited/?prompt=great-ape-species');
     const again = anchor('/unlimited/?prompt=us-states');
     const unlimited = anchor('/unlimited/');
@@ -1292,60 +1366,100 @@ describe('plausible custom events', () => {
     const report = anchor(
       'mailto:contact@rarestanswer.xyz?subject=Answer%20report%3A%20countries-in-europe',
     );
-    const kept = anchor('/unlimited/?prompt=planets-and-dwarf-planets', { 'data-track': 'Keep me' });
+    const kept = anchor('/unlimited/?prompt=planets-and-dwarf-planets', { 'data-track': 'keep_me' });
     const gameReport = anchor('mailto:contact@rarestanswer.xyz?subject=Answer%20report', {
-      'data-track': TRACK.reportAnswer,
+      'data-track': TRACK.reportWrongAnswer,
     });
     gameReport.href = reportAnswerHref('us-states', 'Name a US state', 'Ohio');
+    const modeSwitch = anchor('/trivia/animals/', {
+      'data-track': TRACK.modeSwitchClick,
+      'data-track-mode': 'category',
+      'data-track-category': 'animals',
+      'data-track-source': 'category-deck',
+    });
+    const moreGames = anchor('https://dlecentral.com/', {
+      'data-track': TRACK.moreGamesClick,
+      'data-track-variant': 'compact',
+      'data-track-destination': 'dlecentral',
+    });
     const tooLong = anchor('/about/', { 'data-track': 'x'.repeat(TRACK_NAME_MAX + 1) });
 
-    const plausible = vi.fn();
+    const alex = vi.fn();
     const session = boot(
-      [play, again, unlimited, contact, badPrompt, report, kept, gameReport, tooLong],
-      plausible,
+      [
+        play,
+        again,
+        unlimited,
+        contact,
+        badPrompt,
+        report,
+        kept,
+        gameReport,
+        modeSwitch,
+        moreGames,
+        tooLong,
+      ],
+      alex,
     );
 
-    expect(play.getAttribute('data-track')).toBe(TRACK.playPrompt);
+    expect(play.getAttribute('data-track')).toBe(TRACK.playPromptClick);
     expect(play.getAttribute('data-track-prompt')).toBe('great-ape-species');
-    expect(again.getAttribute('data-track')).toBe(TRACK.playPrompt);
+    expect(again.getAttribute('data-track')).toBe(TRACK.playPromptClick);
     expect(again.getAttribute('data-track-prompt')).toBe('us-states');
     expect(unlimited.getAttribute('data-track')).toBeNull();
     expect(contact.getAttribute('data-track')).toBeNull();
     expect(badPrompt.getAttribute('data-track')).toBeNull();
-    expect(report.getAttribute('data-track')).toBe(TRACK.reportAnswer);
+    expect(report.getAttribute('data-track')).toBe(TRACK.reportWrongAnswer);
     expect(report.getAttribute('data-track-prompt')).toBe('countries-in-europe');
-    expect(kept.getAttribute('data-track')).toBe('Keep me');
+    expect(kept.getAttribute('data-track')).toBe('keep_me');
     expect(kept.getAttribute('data-track-prompt')).toBeNull();
-    expect(gameReport.getAttribute('data-track')).toBe(TRACK.reportAnswer);
+    expect(gameReport.getAttribute('data-track')).toBe(TRACK.reportWrongAnswer);
     expect(gameReport.getAttribute('data-track-prompt')).toBeNull();
 
     session.click(play);
     session.click({ closest: (selector: string) => again.closest(selector) });
     session.click(report);
     session.click(gameReport);
+    session.click(modeSwitch);
+    session.click(moreGames);
     session.click(unlimited);
     session.click({});
     session.click(tooLong);
     session.rerun();
 
     expect(session.clicks).toHaveLength(1);
-    expect(plausible.mock.calls).toEqual([
-      [TRACK.playPrompt, { props: { prompt: 'great-ape-species' } }],
-      [TRACK.playPrompt, { props: { prompt: 'us-states' } }],
-      [TRACK.reportAnswer, { props: { prompt: 'countries-in-europe' } }],
-      [TRACK.reportAnswer, { props: { prompt: 'us-states' } }],
+    expect(alex.mock.calls).toEqual([
+      ['event', TRACK.playPromptClick, { prompt: 'great-ape-species' }],
+      ['event', TRACK.playPromptClick, { prompt: 'us-states' }],
+      ['event', TRACK.reportWrongAnswer, { prompt: 'countries-in-europe' }],
+      ['event', TRACK.reportWrongAnswer, { prompt: 'us-states' }],
+      [
+        'event',
+        TRACK.modeSwitchClick,
+        { target_mode: 'category', category: 'animals', source: 'category-deck' },
+      ],
+      ['event', TRACK.moreGamesClick, { variant: 'compact', destination: 'dlecentral' }],
     ]);
-    expect(JSON.stringify(plausible.mock.calls)).not.toContain('Ohio');
-    expect(JSON.stringify(plausible.mock.calls)).not.toContain('Typed answer');
+    expect(JSON.stringify(alex.mock.calls)).not.toContain('Ohio');
+    expect(JSON.stringify(alex.mock.calls)).not.toContain('Typed answer');
 
     const bare = anchor('mailto:contact@rarestanswer.xyz?subject=Answer%20report');
     const quiet = vi.fn();
-    boot([bare], quiet);
-    quiet.mockClear();
     const started = boot([bare], quiet);
     started.click(bare);
     expect(quiet).toHaveBeenCalledTimes(1);
-    expect(quiet).toHaveBeenCalledWith(TRACK.reportAnswer);
+    expect(quiet).toHaveBeenCalledWith('event', TRACK.reportWrongAnswer);
+
+    // When loaded from <head> while document.readyState === 'loading', tag() also runs on DOMContentLoaded.
+    const deferred = anchor('/unlimited/?prompt=chemical-elements');
+    const deferredAlex = vi.fn();
+    const loadingSession = boot([deferred], deferredAlex, 'loading');
+    expect(loadingSession.domReady).toHaveLength(1);
+    loadingSession.domReady[0]();
+    loadingSession.click(deferred);
+    expect(deferredAlex).toHaveBeenCalledWith('event', TRACK.playPromptClick, {
+      prompt: 'chemical-elements',
+    });
 
     expect(() => boot([play], null).click(play)).not.toThrow();
   });

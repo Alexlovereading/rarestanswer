@@ -280,12 +280,10 @@ describe('rewriteWranglerVars is value-aware (a re-run must not wipe the user en
       (m) => m[2],
     );
     expect(values).toContain('https://rarestanswer.xyz');
-    // Plausible is this site's own cookieless analytics script (not a demo value).
     const allowed = new Set([
       '',
       'pathname',
       'https://rarestanswer.xyz',
-      'https://plausible.io/js/pa-jGVDCe_47QOLAY8mGpGII.js',
       // PUBLIC_AD_PLACEHOLDERS: only "true" previews reserved ad boxes.
       'true',
       'false',

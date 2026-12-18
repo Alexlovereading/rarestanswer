@@ -20,6 +20,7 @@ import CookieConsent from './CookieConsent.astro';
 import AdLayoutHead from '~/components/ads/AdLayoutHead.astro';
 import SiteAds from '~/components/ads/SiteAds.astro';
 import { configuredAdSenseClient, requiresAdConsent } from '~/components/ads/placements';
+import { ALEX_SITE_KEY, ALEX_WEBSITE_ID, resolveAlexConfig } from '~/lib/alex-analytics';
 import { getUi } from '~/i18n/ui';
 
 interface Props {
@@ -146,7 +147,11 @@ const xDefaultHref = defaultAlt
 // Optional analytics / verification / ads (env-var gated — empty = not injected).
 const gaId = import.meta.env.PUBLIC_GA_ID as string | undefined;
 const cfBeaconToken = import.meta.env.PUBLIC_CF_BEACON_TOKEN as string | undefined;
-const plausibleSrc = import.meta.env.PUBLIC_PLAUSIBLE_SRC as string | undefined;
+const alexConfig = resolveAlexConfig({
+  PUBLIC_ALEX_URL: import.meta.env.PUBLIC_ALEX_URL as string | undefined,
+  DEV: import.meta.env.DEV,
+  PROD: import.meta.env.PROD,
+});
 const vibecafeProductId = import.meta.env.PUBLIC_VIBECAFE_PRODUCT_ID as string | undefined;
 const vibecafeAuthKey = import.meta.env.PUBLIC_VIBECAFE_AUTH_KEY as string | undefined;
 const gscVerification = import.meta.env.PUBLIC_GSC_VERIFICATION as string | undefined;
@@ -322,29 +327,44 @@ const privacyLabel = consent?.privacyLabel ?? footerStrings.privacyPolicy ?? 'Pr
     )}
 
     {/*
-      Plausible Analytics (optional) — cookieless and aggregate-only, so like
-      the CF beacon it needs no consent gate. Empty PUBLIC_PLAUSIBLE_SRC =
-      nothing injected. The inline queue stub is Plausible's own snippet.
+      Alex Analytics — privacy-first analytics, session replay, and heatmaps.
+      Enabled by default in production builds (defaults to https://analytics.dlecentral.com,
+      overrideable via PUBLIC_ALEX_URL). In local dev, skipped unless PUBLIC_ALEX_URL is set.
     */}
-    {plausibleSrc && (
+    {alexConfig.enabled && (
       <>
-        <script is:inline async src={plausibleSrc}></script>
-        <script is:inline>
-          window.plausible=window.plausible||function(){(plausible.q=plausible.q||[]).push(arguments)},plausible.init=plausible.init||function(i){plausible.o=i||{}};
-          plausible.init()
-        </script>
+        <script is:inline>window.alex=window.alex||function(){(window.alex.q=window.alex.q||[]).push(arguments)};</script>
+        <script
+          is:inline
+          defer
+          data-site={ALEX_SITE_KEY}
+          data-scroll-depth
+          data-outbound-links
+          data-url-privacy="standard"
+          data-debug={alexConfig.debug ? '' : undefined}
+          referrerpolicy="no-referrer"
+          src={`${alexConfig.baseUrl}/js/alex-privacy.js`}
+        ></script>
+        <script
+          is:inline
+          defer
+          data-website-id={ALEX_WEBSITE_ID}
+          src={`${alexConfig.baseUrl}/recorder.js`}
+        ></script>
         {/*
-          Delegated clicks on [data-track]. Play started, Round completed, and
-          Warm-up are sent from the game controller when the action succeeds.
-          Answer-page "Play this prompt" links (/unlimited/?prompt=<slug>) and
-          "Answer report" mailto links are tagged here so those templates stay
-          untouched. An empty PUBLIC_PLAUSIBLE_SRC skips this whole block.
+          Delegated clicks on [data-track]. Gameplay outcome events
+          (game_start, warmup_start, answer_submit, round_complete,
+          share_result, play_again) are sent from the game controller when
+          each action succeeds. Answer-page "Play this prompt" links
+          (/unlimited/?prompt=<slug>) and "Answer report" mailto links are
+          tagged here automatically.
         */}
         <script is:inline>
           (function () {
-            var PLAY_PROMPT = 'Play this prompt';
-            var REPORT = 'Report wrong answer';
+            var PLAY_PROMPT = 'play_prompt_click';
+            var REPORT = 'report_wrong_answer';
             var SLUG = /^[a-z0-9]+(?:[-_][a-z0-9]+)*$/;
+            var MODES = { daily: 1, unlimited: 1, category: 1 };
 
             function classify(href) {
               var url;
@@ -381,16 +401,38 @@ const privacyLabel = consent?.privacyLabel ?? footerStrings.privacyPolicy ?? 'Pr
             }
 
             function send(name, props) {
-              if (typeof window.plausible !== 'function') return;
+              if (typeof window.alex !== 'function') return;
               var clean = {};
               var count = 0;
-              if (props && props.prompt && SLUG.test(props.prompt)) {
-                clean.prompt = props.prompt;
-                count = 1;
+              if (props) {
+                if (props.prompt && SLUG.test(props.prompt)) {
+                  clean.prompt = props.prompt;
+                  count++;
+                }
+                if (props.target_mode && MODES[props.target_mode]) {
+                  clean.target_mode = props.target_mode;
+                  count++;
+                }
+                if (props.category && SLUG.test(props.category)) {
+                  clean.category = props.category;
+                  count++;
+                }
+                if (props.source && SLUG.test(props.source)) {
+                  clean.source = props.source;
+                  count++;
+                }
+                if (props.variant && SLUG.test(props.variant)) {
+                  clean.variant = props.variant;
+                  count++;
+                }
+                if (props.destination && SLUG.test(props.destination)) {
+                  clean.destination = props.destination;
+                  count++;
+                }
               }
               try {
-                if (count) window.plausible(name, { props: clean });
-                else window.plausible(name);
+                if (count) window.alex('event', name, clean);
+                else window.alex('event', name);
               } catch (err) {
                 /* analytics must not break the page */
               }
@@ -400,24 +442,48 @@ const privacyLabel = consent?.privacyLabel ?? footerStrings.privacyPolicy ?? 'Pr
               var node = event.target;
               if (!node || typeof node.closest !== 'function') return;
               var el = node.closest('[data-track]');
-              if (!el || typeof el.getAttribute !== 'function') return;
-              var name = el.getAttribute('data-track');
-              if (!name || name.length > 80) return;
+              var name = '';
               var props = {};
-              var explicit = el.getAttribute('data-track-prompt');
-              if (explicit && SLUG.test(explicit)) props.prompt = explicit;
-              else if (typeof el.href === 'string' && el.href) {
-                var classified = classify(el.href);
-                if (classified && classified.prompt) props.prompt = classified.prompt;
+              if (el && typeof el.getAttribute === 'function') {
+                name = el.getAttribute('data-track') || '';
+                var explicit = el.getAttribute('data-track-prompt');
+                if (explicit && SLUG.test(explicit)) props.prompt = explicit;
+                else if (typeof el.href === 'string' && el.href) {
+                  var classified = classify(el.href);
+                  if (classified && classified.prompt) props.prompt = classified.prompt;
+                }
+                var mode = el.getAttribute('data-track-mode');
+                if (mode && MODES[mode]) props.target_mode = mode;
+                var category = el.getAttribute('data-track-category');
+                if (category && SLUG.test(category)) props.category = category;
+                var source = el.getAttribute('data-track-source');
+                if (source && SLUG.test(source)) props.source = source;
+                var variant = el.getAttribute('data-track-variant');
+                if (variant && SLUG.test(variant)) props.variant = variant;
+                var destination = el.getAttribute('data-track-destination');
+                if (destination && SLUG.test(destination)) props.destination = destination;
+              } else {
+                var link = node.closest('a[href]');
+                if (!link || typeof link.getAttribute !== 'function') return;
+                var rawHref = link.getAttribute('href') || (typeof link.href === 'string' ? link.href : '');
+                if (!rawHref) return;
+                var fallback = classify(rawHref);
+                if (!fallback) return;
+                name = fallback.name;
+                if (fallback.prompt) props.prompt = fallback.prompt;
               }
+              if (!name || name.length > 50) return;
               send(name, props);
             }
 
             var root = document.documentElement;
-            var already = root && root.getAttribute('data-plausible-clicks') === '1';
-            if (root && !already) root.setAttribute('data-plausible-clicks', '1');
+            var already = root && root.getAttribute('data-alex-clicks') === '1';
+            if (root && !already) root.setAttribute('data-alex-clicks', '1');
             tag();
             if (already) return;
+            if (document.readyState === 'loading') {
+              document.addEventListener('DOMContentLoaded', tag);
+            }
             document.addEventListener('click', onClick);
           })();
         </script>

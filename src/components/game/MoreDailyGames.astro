@@ -7,6 +7,7 @@
 import { Icon } from 'astro-icon/components';
 import { defaultLocale } from '~/i18n/routing';
 import { getUi } from '~/i18n/ui';
+import { TRACK } from '~/lib/game/track';
 
 interface Props {
   locale?: string;
@@ -21,7 +22,15 @@ const href =
 
 {
   variant === 'compact' ? (
-    <a class="dle-compact" href={href} rel="noopener" target="_blank">
+    <a
+      class="dle-compact"
+      href={href}
+      rel="noopener"
+      target="_blank"
+      data-track={TRACK.moreGamesClick}
+      data-track-variant="compact"
+      data-track-destination="dlecentral"
+    >
       <span class="dle-compact-icon" aria-hidden="true">
         <Icon name="lucide:gamepad-2" class="h-5 w-5" />
       </span>
@@ -46,7 +55,15 @@ const href =
           <p class="dle-desc">{copy.description}</p>
         </div>
       </div>
-      <a class="btn-outline dle-banner-cta" href={href} rel="noopener" target="_blank">
+      <a
+        class="btn-outline dle-banner-cta"
+        href={href}
+        rel="noopener"
+        target="_blank"
+        data-track={TRACK.moreGamesClick}
+        data-track-variant="banner"
+        data-track-destination="dlecentral"
+      >
         <span>{copy.cta}</span>
         <Icon name="lucide:arrow-right" class="h-4 w-4 shrink-0" aria-hidden="true" />
       </a>

@@ -22,6 +22,7 @@ import {
   unlimitedFaq,
 } from '~/lib/game/category-copy';
 import { geoPages } from '~/lib/game/geo-pages';
+import { TRACK } from '~/lib/game/track';
 import { site } from '~/config/site';
 import { defaultLocale, locales } from '~/i18n/routing';
 import { simpleBreadcrumbJsonLd, videoGameJsonLd } from '~/lib/seo';
@@ -91,7 +92,14 @@ const links = [
 >
   <LobbyHero kicker={UNLIMITED.kicker} title={pageTitle} lead={LOBBY.unlimitedLead}>
     <GameApp mode="unlimited">
-      <a slot="end" class="btn-outline flex h-12 w-full items-center justify-center" href="/">
+      <a
+        slot="end"
+        class="btn-outline flex h-12 w-full items-center justify-center"
+        href="/"
+        data-track={TRACK.modeSwitchClick}
+        data-track-mode="daily"
+        data-track-source="unlimited-end"
+      >
         Back to the daily
       </a>
     </GameApp>
