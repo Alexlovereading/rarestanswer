@@ -1,0 +1,115 @@
+name: Deploy to Cloudflare Pages
+
+on:
+  push:
+    branches:
+      - main
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: deploy-production
+  cancel-in-progress: false
+
+jobs:
+  deploy:
+    name: Build and Deploy (rarestanswer.xyz)
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - name: Setup pnpm
+        uses: pnpm/action-setup@v4
+
+      - name: Setup Node.js 22
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: pnpm
+
+      - name: Install dependencies
+        run: pnpm install --frozen-lockfile
+
+      - name: Typecheck
+        run: pnpm typecheck
+
+      - name: Build production site
+        env:
+          NODE_OPTIONS: --max-old-space-size=4096
+        run: pnpm build
+
+      - name: Deploy to Cloudflare Pages
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          CLOUDFLARE_ACCOUNT_ID: 30d5ad23f730043b25cc84627a959e49
+        run: pnpm dlx wrangler pages deploy dist --project-name rarestanswer --branch main
+
+      - name: Verify live deployment
+        run: |
+          set -euo pipefail
+          URL="https://rarestanswer.xyz/"
+          HEADERS_FILE="$(mktemp)"
+          BODY_FILE="$(mktemp)"
+          trap 'rm -f "$HEADERS_FILE" "$BODY_FILE"' EXIT
+
+          verify_once() {
+            HTTP_STATUS="$(curl -sS -D "$HEADERS_FILE" -o "$BODY_FILE" -w '%{http_code}' --retry 3 --retry-delay 5 "$URL")"
+            if [ "$HTTP_STATUS" != "200" ]; then
+              echo "FAIL: Expected HTTP 200 from $URL, got $HTTP_STATUS" >&2
+              return 1
+            fi
+
+            if ! grep -qF 'https://analytics.dlecentral.com/js/alex-privacy.js' "$BODY_FILE"; then
+              echo "FAIL: Missing Alex Analytics script URL in HTML" >&2
+              return 1
+            fi
+
+            if ! grep -qF 'data-site="s_owv2i9i9"' "$BODY_FILE"; then
+              echo "FAIL: Missing data-site=\"s_owv2i9i9\" in HTML" >&2
+              return 1
+            fi
+
+            if ! grep -qF 'https://analytics.dlecentral.com/recorder.js' "$BODY_FILE"; then
+              echo "FAIL: Missing Alex recorder script URL in HTML" >&2
+              return 1
+            fi
+
+            if ! grep -qF '6f902877-eafb-4ab0-9110-990eb89322eb' "$BODY_FILE"; then
+              echo "FAIL: Missing website UUID 6f902877-eafb-4ab0-9110-990eb89322eb in HTML" >&2
+              return 1
+            fi
+
+            if ! grep -qiE '^content-security-policy:.*frame-ancestors[^;]*https://analytics\.dlecentral\.com' "$HEADERS_FILE"; then
+              echo "FAIL: Missing Content-Security-Policy frame-ancestors allowing https://analytics.dlecentral.com" >&2
+              return 1
+            fi
+
+            if grep -qiE '^x-frame-options:' "$HEADERS_FILE"; then
+              echo "FAIL: Unexpected X-Frame-Options header present" >&2
+              return 1
+            fi
+
+            return 0
+          }
+
+          for attempt in 1 2 3; do
+            if verify_once; then
+              echo "Verified $URL (HTTP 200, Alex Analytics + recorder present, CSP frame-ancestors valid, no X-Frame-Options)."
+              exit 0
+            fi
+            if [ "$attempt" -lt 3 ]; then
+              echo "Verification attempt $attempt failed; waiting 10s for Cloudflare Pages edge propagation..." >&2
+              sleep 10
+            fi
+          done
+
+          echo "Live deployment verification failed after 3 attempts. Response headers:" >&2
+          cat "$HEADERS_FILE" >&2
+          exit 1
