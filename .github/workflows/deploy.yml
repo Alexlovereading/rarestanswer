@@ -47,9 +47,14 @@ jobs:
 
       - name: Deploy to Cloudflare Pages
         env:
-          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CF_TOKEN_LITTLEKNOW888 || secrets.CLOUDFLARE_API_TOKEN }}
           CLOUDFLARE_ACCOUNT_ID: 30d5ad23f730043b25cc84627a959e49
-        run: pnpm dlx wrangler pages deploy dist --project-name rarestanswer --branch main
+        run: |
+          if [ -z "${CLOUDFLARE_API_TOKEN:-}" ]; then
+            echo "ERROR: Missing Cloudflare API token. Configure repository secret CF_TOKEN_LITTLEKNOW888 or CLOUDFLARE_API_TOKEN." >&2
+            exit 1
+          fi
+          pnpm dlx wrangler pages deploy dist --project-name rarestanswer --branch main
 
       - name: Verify live deployment
         run: |
