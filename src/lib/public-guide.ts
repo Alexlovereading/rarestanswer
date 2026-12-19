@@ -15,10 +15,13 @@ import { TIMER_MS } from '~/lib/game/score';
 import { absoluteUrl, detailPath } from '~/lib/url';
 
 const gameName = site.game.name;
-const gameSummary = 'A free browser trivia game that rewards finding rare correct answers.';
+const gameSummary = 'Rarest Answer is free browser trivia for phones and computers. Type one answer to each prompt. The browser checks it against that prompt’s accepted names and aliases. A correct guess earns points and moves you to the next prompt.';
 
 const dailySummary = `The daily game deals up to ${ROUND_SIZE} shared prompts per local calendar date and resets at local midnight. Streaks and round stats are stored in this browser. Play requires no account.`;
-const unlimitedSummary = `Unlimited deals a fresh set of up to ${ROUND_SIZE} prompts each time you start. You can play again immediately, and only the daily game updates your daily streak.`;
+const unlimitedSummary = `Unlimited is free without registration or a daily play limit. Choose Play again after the results to draw up to ${ROUND_SIZE} prompts from the same catalog. Topics can recur across rounds. Practice leaves your daily streak alone.`;
+const raritySummary = 'Each prompt ranks its answers by recorded English Wikipedia pageviews (Wiktionary for interjections). Fewer views give a higher rarity rank. The stored tier determines the points, so other players’ guesses do not change your score.';
+const example = 'In the October 2026 great-ape data, “chimp” matches Chimpanzee. Its 521,336 views put it in Familiar for 10 points. Sumatran orangutan has 97,433 views and earns Epic for 70 points. With Spotlight armed, those guesses would earn 20 and 140 points respectively.';
+const comparison = 'If you enjoy finding obscure answers on Pointless, the scoring difference here is what gets counted. Rarest Answer awards points for an article’s readership rank within the prompt. No survey panel is needed. The November 2026 guide to the independent game at krillion.io describes a different method, with familiarity data or editorial judgment depending on the question.';
 const timerSummary = `You can turn off the ${TIMER_MS / 1000}-second timer before starting a round.`;
 const method =
   'Most accepted-answer lists are compiled from Wikidata (CC0). The Stranger Things character list comes from English Wikipedia, and English interjections come from Wikidata lexemes. Rarity uses a recorded 12-month window of English Wikipedia pageviews, or English Wiktionary pageviews for interjections. Each rank is relative to one prompt’s measured entries. Pageviews measure article readership. Some accepted entries lack usable pageview totals and appear unranked in the guides.';
@@ -82,6 +85,9 @@ const rules = pageLink('How to play', '/guides/how-to-play-rarest-answer/');
 const corrections = pageLink('Data updates and corrections', '/data-updates/');
 const about = pageLink('About Rarest Answer', '/about/');
 const faq = pageLink('Frequently asked questions', '/faq/');
+const exampleGuide = pageLink('Check the great-ape rankings', '/answers/great-ape-species/');
+const playExample = markdownLink('Play the great-ape prompt first', `${siteUrl}/unlimited/?prompt=great-ape-species`);
+const krillion = pageLink('Krillion daily dive and scoring comparison', '/games/krillion/');
 const markdownGuides = (['daily', 'unlimited', 'answers'] as const).map((page) =>
   markdownLink(`${guideLabels[page]} in Markdown`, `${siteUrl}${geoPages[page].markdown}`),
 );
@@ -92,7 +98,18 @@ export function shortGuide(): string[] {
     '',
     `> ${gameSummary}`,
     '',
-    'The daily, unlimited, and category games use prompt-specific rarity rankings based on public English Wikipedia and Wiktionary pageviews.',
+    dailySummary,
+    '',
+    unlimitedSummary,
+    '',
+    raritySummary,
+    '',
+    example,
+    exampleGuide,
+    playExample,
+    '',
+    comparison,
+    krillion,
     '',
     '## Play',
     '',
@@ -131,6 +148,10 @@ export function homeGuide(): string[] {
     dailySummary,
     timerSummary,
     '',
+    '## Can I play without signing in?',
+    '',
+    'Yes. Daily, Unlimited and category rounds are free. This browser saves daily progress and stats in local storage. Clearing site storage removes that history.',
+    '',
     '## Scoring',
     '',
     ...scoringGuide.map((line) => `- ${line}`),
@@ -143,6 +164,15 @@ export function homeGuide(): string[] {
     '## Rules and data',
     '',
     method,
+    '',
+    example,
+    exampleGuide,
+    playExample,
+    '',
+    '## How does this compare with Pointless or Krillion?',
+    '',
+    comparison,
+    krillion,
     '',
     rules,
     answerHub,
@@ -158,6 +188,12 @@ export function unlimitedGuide(): string[] {
     '',
     unlimitedSummary,
     timerSummary,
+    '',
+    '## Can I practice a particular prompt?',
+    '',
+    'Yes. Open the practice link below to start with the great-ape question. Type a species name, then submit it to see the tier and points. Category rounds draw from a single topic.',
+    '',
+    playExample,
     '',
     '## Scoring',
     '',
@@ -182,6 +218,10 @@ function answerDirectory(): string[] {
     `The hub features ${featured.length} answer guides from the game’s ${prompts.length}-prompt catalog. Each guide describes the accepted set and shows the ranking and data source for that topic.`,
     '',
     method,
+    '',
+    example,
+    exampleGuide,
+    playExample,
     '',
     corrections,
     '',
@@ -264,6 +304,9 @@ export async function fullGuide(): Promise<string[]> {
     '',
     ...answerDirectory(),
     '## Editorial guides and game coverage',
+    '',
+    comparison,
+    krillion,
     '',
     publishing,
     '',
