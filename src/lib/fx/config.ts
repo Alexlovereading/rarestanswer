@@ -1,5 +1,14 @@
 import type { RoundTier } from '../game/score';
-import { initFx, isOn, onFxChange, play, setOn, type FxConfig, type Voice } from './kernel';
+import {
+  initFx,
+  isOn,
+  isUnlocked,
+  onFxChange,
+  play,
+  setOn,
+  type FxConfig,
+  type Voice,
+} from './kernel';
 
 export const SOUND_STORAGE_KEY = 'rarestanswer.sound.v1';
 
@@ -47,7 +56,7 @@ export function mountFx(): void {
   const paint = () => button.setAttribute('aria-pressed', isOn() ? 'true' : 'false');
   paint();
   onFxChange(paint);
-  button.addEventListener('click', () => setOn(!isOn()));
+  button.addEventListener('click', (event) => setOn(!isOn(), { playCue: event.isTrusted }));
 }
 
-export { play };
+export { isUnlocked, play };

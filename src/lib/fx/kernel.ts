@@ -29,6 +29,7 @@ let idle = 0;
 const subs = new Set<() => void>();
 
 export const isOn = () => on;
+export const isUnlocked = () => ctx !== null && ctx.state !== 'closed';
 export const onFxChange = (fn: () => void) => {
   subs.add(fn);
   return () => void subs.delete(fn);
@@ -47,7 +48,7 @@ function readPref(c: FxConfig): boolean {
   return c.defaultOn && window.self === window.top; // embeds stay quiet
 }
 
-export function setOn(next: boolean): void {
+export function setOn(next: boolean, opts?: { playCue?: boolean }): void {
   on = next;
   try {
     if (cfg) localStorage.setItem(cfg.key, next ? '1' : '0');
@@ -56,7 +57,7 @@ export function setOn(next: boolean): void {
   }
   if (!next) void ctx?.suspend().catch(() => {});
   subs.forEach((fn) => fn());
-  if (next) play('toggle');
+  if (next && opts?.playCue) play('toggle', true);
 }
 
 function mediaBusy(): boolean {
@@ -86,8 +87,9 @@ function graph(): AudioContext | null {
   return ctx;
 }
 
-/** Call from a click handler, or after an await that a click started. */
-export function play(cue: string): void {
+/** Call from a trusted gesture handler, or after an await that a trusted gesture started. */
+export function play(cue: string, trusted = false): void {
+  if (!trusted) return;
   const voices = cfg?.cues[cue];
   if (!on || !voices || document.hidden) return;
   const now = performance.now();
@@ -157,7 +159,7 @@ export function initFx(c: FxConfig): () => void {
     const el = e.target.closest(`[data-sfx],${c.tap}`);
     if (!el || e.target.closest(c.silent)) return;
     if (el.matches(':disabled,[aria-disabled="true"]')) return;
-    play(el.getAttribute('data-sfx') || 'tap'); // data-sfx="none" is silent
+    play(el.getAttribute('data-sfx') || 'tap', e.isTrusted); // data-sfx="none" is silent
   };
   const store = (e: StorageEvent) => {
     if (e.key !== c.key) return;
