@@ -608,10 +608,12 @@ const kicker =
 
 <script>
   import { mountGame } from '~/lib/game/browser';
+  import { mountFx } from '~/lib/fx/config';
 
   document.querySelectorAll('[data-game-root]').forEach((node) => {
     if (node instanceof HTMLElement) mountGame(node);
   });
+  mountFx();
 </script>
 
 <style>

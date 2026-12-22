@@ -11,6 +11,7 @@ import { type Locale, defaultLocale, locales, LOCALE_LABELS } from '~/i18n/routi
 import { getUi } from '~/i18n/ui';
 import { homeUrl, localizePath } from '~/lib/url';
 import ThemeToggle from './ThemeToggle.astro';
+import SoundToggle from './SoundToggle.astro';
 import LanguageSwitcher from './LanguageSwitcher.astro';
 import SearchButton from './SearchButton.astro';
 import BrandMark from '~/components/layout/BrandMark.astro';
@@ -69,6 +70,9 @@ const chromeNav: ChromeLink[] = [
   { href: localizePath('/games/', locale), label: nav.games, icon: 'lucide:gamepad-2' },
   { href: localizePath('/guides/', locale), label: nav.guides, icon: 'lucide:book-open' },
 ];
+
+/** Only these routes mount GameApp, so only they make sound. */
+const hasGame = currentPath === '/' || /^\/(?:unlimited|trivia\/[^/]+)\/?$/.test(currentPath);
 
 const pathActive = (href: string, exact = false) => {
   if (exact || href === '/') return currentPath === href;
@@ -132,6 +136,7 @@ const itemActive = (item: ChromeLink) =>
         )
       }
       <SearchButton locale={locale} />
+      {hasGame && <SoundToggle />}
       <ThemeToggle />
       {showLanguages && (
         <LanguageSwitcher

@@ -88,6 +88,7 @@ import {
 } from './track';
 import type { PromptIndexEntry } from './types';
 import { createGameEffects } from './effects';
+import { play as playSound, revealCue } from '../fx/config';
 import { clockVisual, novaReaction } from './visuals';
 import { drawShareCard } from './share-card';
 import { createStatsView } from './stats-view';
@@ -293,8 +294,10 @@ function run(ui: Ui): void {
       endPractice();
       return;
     }
-    if (session.results.length >= session.slugs.length) showEnd();
-    else void startPrompt();
+    if (session.results.length >= session.slugs.length) {
+      showEnd();
+      playSound('finish');
+    } else void startPrompt();
   });
   ui.share.addEventListener('click', () => {
     void onShare();
@@ -582,6 +585,7 @@ function run(ui: Ui): void {
     if (result.status === 'empty') return;
     rememberGuess(tried, raw, result);
     if (result.status === 'duplicate') {
+      playSound('miss');
       shake(ui.form);
       ui.input.setAttribute('aria-invalid', 'true');
       ui.hint.textContent = PLAY.duplicate;
@@ -601,6 +605,7 @@ function run(ui: Ui): void {
         deadline = performance.now() + liveMs;
         paintTimer(liveMs);
       }
+      playSound('miss');
       ui.hint.textContent = session.noTimer ? PLAY.missUntimed : PLAY.missTimed;
       announce(ui, ui.hint.textContent);
       ui.input.select();
@@ -732,6 +737,7 @@ function run(ui: Ui): void {
     effects.score(session.score.total);
     effects.combo(session.results);
     effects.burst(result.tier);
+    playSound(revealCue(result.tier));
     if (practice) announce(ui, PLAY.warmupNote);
     else if (noDataHit) announce(ui, PLAY.noDataReveal);
     else announce(ui, result.tier === 0 ? PLAY.noPointsLive : tierLive(label, result.points));
@@ -1080,6 +1086,7 @@ function run(ui: Ui): void {
           announce(ui, PLAY.shared);
         },
         onCopy: () => {
+          playSound('copy');
           ui.shareStatus.textContent = PLAY.copied;
           announce(ui, PLAY.resultCopied);
         },
@@ -1096,6 +1103,7 @@ function run(ui: Ui): void {
         TRACK.shareResult,
         shareResultProps({ mode: session.mode, method: 'copy_text', score: session.score.total }),
       );
+      playSound('copy');
       ui.shareStatus.textContent = PLAY.copied;
       announce(ui, PLAY.resultCopied);
     } catch {
@@ -1136,6 +1144,7 @@ function run(ui: Ui): void {
         TRACK.shareResult,
         shareResultProps({ mode: session.mode, method: 'download_card', score: session.score.total }),
       );
+      playSound('copy');
       ui.shareStatus.textContent = PLAY.downloaded;
       announce(ui, PLAY.downloaded);
     } catch {
