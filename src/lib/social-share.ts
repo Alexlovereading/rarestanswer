@@ -6,8 +6,6 @@
  * directly unit-tested.
  */
 
-import { trackAlexEvent, type AlexFn } from '~/lib/alex-analytics';
-
 export type SocialShareSurface = 'game_result' | 'article';
 
 export type SocialShareChannel =
@@ -211,15 +209,34 @@ export function buildSocialShareEntries(payload: SocialSharePayload): SocialShar
   ];
 }
 
+export type SocialShareTrackFn = (
+  eventName: string,
+  props: { surface: SocialShareSurface; channel: SocialShareChannel },
+) => void;
+
+function readWindowAlex(): SocialShareTrackFn | undefined {
+  if (typeof window === 'undefined') return undefined;
+  const candidate: unknown = Reflect.get(window, 'alex');
+  if (typeof candidate !== 'function') return undefined;
+  return (eventName, props) => {
+    Reflect.apply(candidate, window, [eventName, props]);
+  };
+}
+
 /**
- * Fires privacy-safe analytics via the site's existing two-argument wrapper:
- * trackAlexEvent('social_share', { surface, channel }).
+ * Fires privacy-safe analytics directly via two-argument
+ * window.alex('social_share', { surface, channel }).
  */
 export function trackSocialShare(
   surface: SocialShareSurface,
   channel: SocialShareChannel,
-  send?: AlexFn,
+  send: SocialShareTrackFn | undefined = readWindowAlex(),
 ): void {
   if (!ALLOWED_SURFACES.has(surface) || !ALLOWED_CHANNELS.has(channel)) return;
-  trackAlexEvent(SOCIAL_SHARE_EVENT, { surface, channel }, send);
+  if (typeof send !== 'function') return;
+  try {
+    send(SOCIAL_SHARE_EVENT, { surface, channel });
+  } catch {
+    /* analytics must never break the page */
+  }
 }

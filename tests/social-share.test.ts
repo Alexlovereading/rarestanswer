@@ -157,17 +157,17 @@ describe('social share URL builders and attribution', () => {
 });
 
 describe('social share privacy analytics and zero-SEO DOM contracts', () => {
-  test('trackSocialShare sends only allowlisted surface and channel via Alex two-arg helper', () => {
+  test('trackSocialShare sends only allowlisted surface and channel via two-arg window.alex', () => {
     const send = vi.fn();
     trackSocialShare('game_result', 'x', send);
-    expect(send).toHaveBeenCalledWith('event', SOCIAL_SHARE_EVENT, {
+    expect(send).toHaveBeenCalledWith(SOCIAL_SHARE_EVENT, {
       surface: 'game_result',
       channel: 'x',
     });
 
     send.mockClear();
     trackSocialShare('article', 'discord', send);
-    expect(send).toHaveBeenCalledWith('event', 'social_share', {
+    expect(send).toHaveBeenCalledWith('social_share', {
       surface: 'article',
       channel: 'discord',
     });
@@ -175,6 +175,12 @@ describe('social share privacy analytics and zero-SEO DOM contracts', () => {
     send.mockClear();
     trackSocialShare('article', 'invalid_channel' as SocialShareChannel, send);
     expect(send).not.toHaveBeenCalled();
+
+    expect(() =>
+      trackSocialShare('article', 'x', () => {
+        throw new Error('blocked');
+      }),
+    ).not.toThrow();
   });
 
   test('external link constants enforce target=_blank and rel=noopener noreferrer nofollow', () => {
