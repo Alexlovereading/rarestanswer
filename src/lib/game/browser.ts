@@ -88,6 +88,7 @@ import {
 } from './track';
 import type { PromptIndexEntry } from './types';
 import { createGameEffects } from './effects';
+import { isUnlocked, play as playSound, revealCue } from '../fx/config';
 import { clockVisual, novaReaction } from './visuals';
 import { drawShareCard } from './share-card';
 import { createStatsView } from './stats-view';
@@ -273,11 +274,53 @@ function run(ui: Ui): void {
   ui.warmup.addEventListener('click', () => {
     void onWarmup();
   });
+  let submitTrusted = false;
+  let submitTrustTimer = 0;
+  function markSubmitTrust(trusted: boolean): void {
+    submitTrusted = trusted;
+    if (submitTrustTimer) window.clearTimeout(submitTrustTimer);
+    submitTrustTimer = trusted
+      ? window.setTimeout(() => {
+          submitTrusted = false;
+          submitTrustTimer = 0;
+        }, 0)
+      : 0;
+  }
+
+  ui.form.addEventListener(
+    'click',
+    (event) => {
+      if (
+        event.target instanceof Element &&
+        event.target.closest('button[type="submit"], button:not([type]), input[type="submit"]')
+      ) {
+        markSubmitTrust(event.isTrusted);
+      }
+    },
+    { capture: true },
+  );
+  ui.form.addEventListener(
+    'keydown',
+    (event) => {
+      if (
+        event.key === 'Enter' &&
+        !event.isComposing &&
+        !(event.target instanceof HTMLButtonElement && event.target.type === 'button')
+      ) {
+        markSubmitTrust(event.isTrusted);
+      }
+    },
+    { capture: true },
+  );
   ui.form.addEventListener('submit', (event) => {
     event.preventDefault();
-    onGuess(ui.input.value);
+    const trusted = event.isTrusted && submitTrusted;
+    markSubmitTrust(false);
+    onGuess(ui.input.value, trusted);
   });
-  ui.pass.addEventListener('click', () => resolve('pass', undefined, ui.input.value));
+  ui.pass.addEventListener('click', (event) =>
+    resolve('pass', undefined, ui.input.value, event.isTrusted),
+  );
   ui.spotlight.addEventListener('click', () => {
     if (practicing) {
       practiceArmed = !practiceArmed;
@@ -288,22 +331,24 @@ function run(ui: Ui): void {
     session.spotlightArmed = !session.spotlightArmed;
     paintSpotlight();
   });
-  ui.next.addEventListener('click', () => {
+  ui.next.addEventListener('click', (event) => {
     if (practicing) {
       endPractice();
       return;
     }
-    if (session.results.length >= session.slugs.length) showEnd();
-    else void startPrompt();
+    if (session.results.length >= session.slugs.length) {
+      showEnd();
+      playSound('finish', event.isTrusted);
+    } else void startPrompt();
   });
-  ui.share.addEventListener('click', () => {
-    void onShare();
+  ui.share.addEventListener('click', (event) => {
+    void onShare(event.isTrusted);
   });
-  ui.copy.addEventListener('click', () => {
-    void copyText(currentShareText());
+  ui.copy.addEventListener('click', (event) => {
+    void copyText(currentShareText(), event.isTrusted);
   });
-  ui.download.addEventListener('click', () => {
-    void downloadCard();
+  ui.download.addEventListener('click', (event) => {
+    void downloadCard(event.isTrusted);
   });
   if (ui.again) {
     ui.again.addEventListener('click', () => {
@@ -576,12 +621,13 @@ function run(ui: Ui): void {
     }
   }
 
-  function onGuess(raw: string): void {
+  function onGuess(raw: string, trusted: boolean): void {
     if (locked || !current) return;
     const result = matchGuess(current.answers, raw, tried);
     if (result.status === 'empty') return;
     rememberGuess(tried, raw, result);
     if (result.status === 'duplicate') {
+      playSound('miss', trusted);
       shake(ui.form);
       ui.input.setAttribute('aria-invalid', 'true');
       ui.hint.textContent = PLAY.duplicate;
@@ -595,22 +641,28 @@ function run(ui: Ui): void {
       if (!session.noTimer) {
         liveMs = Math.max(0, liveMs - PENALTY_MS);
         if (liveMs <= 0) {
-          resolve('time', undefined, raw);
+          resolve('time', undefined, raw, trusted);
           return;
         }
         deadline = performance.now() + liveMs;
         paintTimer(liveMs);
       }
+      playSound('miss', trusted);
       ui.hint.textContent = session.noTimer ? PLAY.missUntimed : PLAY.missTimed;
       announce(ui, ui.hint.textContent);
       ui.input.select();
       return;
     }
     ui.input.removeAttribute('aria-invalid');
-    resolve('hit', result.answer, raw);
+    resolve('hit', result.answer, raw, trusted);
   }
 
-  function resolve(outcome: 'hit' | 'time' | 'pass', answer?: Matchable, typed?: string): void {
+  function resolve(
+    outcome: 'hit' | 'time' | 'pass',
+    answer?: Matchable,
+    typed?: string,
+    trusted = false,
+  ): void {
     if (locked || !current) return;
     locked = true;
     stopTimer();
@@ -654,7 +706,7 @@ function run(ui: Ui): void {
       }),
     );
     const prompt = current;
-    const go = () => showReveal(prompt, row, typedAnswer, practice);
+    const go = () => showReveal(prompt, row, typedAnswer, practice, trusted);
     if (row.outcome === 'hit' && !reduceMotion) {
       ui.playView.classList.add('ra-hit');
       ui.hint.textContent = PLAY.lockedIn;
@@ -673,6 +725,7 @@ function run(ui: Ui): void {
     result: PromptResult,
     typed: string,
     practice: boolean,
+    trusted: boolean,
   ): void {
     const mine =
       result.outcome === 'hit'
@@ -732,6 +785,7 @@ function run(ui: Ui): void {
     effects.score(session.score.total);
     effects.combo(session.results);
     effects.burst(result.tier);
+    playSound(revealCue(result.tier), trusted);
     if (practice) announce(ui, PLAY.warmupNote);
     else if (noDataHit) announce(ui, PLAY.noDataReveal);
     else announce(ui, result.tier === 0 ? PLAY.noPointsLive : tierLive(label, result.points));
@@ -871,7 +925,7 @@ function run(ui: Ui): void {
       () => {
         liveMs = Math.max(0, deadline - performance.now());
         paintTimer(liveMs);
-        if (liveMs <= 0) resolve('time');
+        if (liveMs <= 0) resolve('time', undefined, undefined, isUnlocked());
       },
       reduceMotion ? 250 : 100,
     );
@@ -1049,7 +1103,7 @@ function run(ui: Ui): void {
     });
   }
 
-  async function onShare(): Promise<void> {
+  async function onShare(trusted: boolean): Promise<void> {
     const text = currentShareText();
     const url = sharePageUrl(session.origin, session.mode, session.category || undefined);
     const heading = shareHeading(
@@ -1059,7 +1113,8 @@ function run(ui: Ui): void {
     );
     try {
       const { openSocialSharePanel } = await import('../social-share-panel');
-      openSocialSharePanel({
+      let shareCopyTrusted = false;
+      const dialog = openSocialSharePanel({
         surface: 'game_result',
         title: `${PLAY.wordmark} — ${heading}`,
         text,
@@ -1080,22 +1135,35 @@ function run(ui: Ui): void {
           announce(ui, PLAY.shared);
         },
         onCopy: () => {
+          const copyTrusted = shareCopyTrusted;
+          shareCopyTrusted = false;
+          playSound('copy', copyTrusted);
           ui.shareStatus.textContent = PLAY.copied;
           announce(ui, PLAY.resultCopied);
         },
       });
+      dialog.addEventListener(
+        'click',
+        (ev) => {
+          if (ev.target instanceof Element && ev.target.closest('[data-share-channel="copy_link"]')) {
+            shareCopyTrusted = ev.isTrusted;
+          }
+        },
+        { capture: true },
+      );
     } catch {
-      await copyText(text);
+      await copyText(text, trusted);
     }
   }
 
-  async function copyText(text: string): Promise<void> {
+  async function copyText(text: string, trusted: boolean): Promise<void> {
     try {
       await navigator.clipboard.writeText(text);
       trackEvent(
         TRACK.shareResult,
         shareResultProps({ mode: session.mode, method: 'copy_text', score: session.score.total }),
       );
+      playSound('copy', trusted);
       ui.shareStatus.textContent = PLAY.copied;
       announce(ui, PLAY.resultCopied);
     } catch {
@@ -1104,7 +1172,7 @@ function run(ui: Ui): void {
     }
   }
 
-  async function downloadCard(): Promise<void> {
+  async function downloadCard(trusted: boolean): Promise<void> {
     ui.download.disabled = true;
     try {
       await drawShareCard(ui.canvas, ui.root, {
@@ -1136,6 +1204,7 @@ function run(ui: Ui): void {
         TRACK.shareResult,
         shareResultProps({ mode: session.mode, method: 'download_card', score: session.score.total }),
       );
+      playSound('copy', trusted);
       ui.shareStatus.textContent = PLAY.downloaded;
       announce(ui, PLAY.downloaded);
     } catch {

@@ -383,6 +383,20 @@
   .game-shell [data-game-timer][data-phase='urgent'] {
     animation: ra-clock-pulse 1s ease-in-out infinite;
   }
+  @media (prefers-reduced-motion: no-preference) {
+    .game-shell button.btn-primary,
+    .game-shell button.btn-outline {
+      transition:
+        transform 180ms ease,
+        border-color 180ms ease,
+        background-color 180ms ease,
+        scale 100ms ease-out;
+    }
+    .game-shell button.btn-primary:active:not(:disabled),
+    .game-shell button.btn-outline:active:not(:disabled) {
+      scale: 0.97;
+    }
+  }
   @keyframes ra-ambient {
     to {
       transform: translate3d(3%, 3%, 0) rotate(8deg);

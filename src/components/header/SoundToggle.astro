@@ -1,0 +1,25 @@
+---
+/** Sound switch for pages with a game. Same 36px box as ThemeToggle, icon only. */
+import { Icon } from 'astro-icon/components';
+import { currentSharedStrings } from '~/lib/shared-ui';
+
+const label = currentSharedStrings(Astro.currentLocale).soundEffects ?? 'Sound effects';
+---
+
+<button
+  type="button"
+  data-sound-toggle
+  aria-label={label}
+  aria-pressed="true"
+  class="inline-flex h-9 w-9 items-center justify-center rounded-full text-foreground transition hover:bg-muted"
+>
+  <Icon name="lucide:volume-2" class="sound-on h-5 w-5" aria-hidden="true" />
+  <Icon name="lucide:volume-x" class="sound-off h-5 w-5" aria-hidden="true" />
+</button>
+
+<style>
+  [data-sound-toggle][aria-pressed='true'] .sound-off,
+  [data-sound-toggle][aria-pressed='false'] .sound-on {
+    display: none;
+  }
+</style>
