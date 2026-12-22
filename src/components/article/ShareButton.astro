@@ -24,6 +24,8 @@ const { title, labels } = Astro.props;
   class="inline-flex items-center gap-1"
   data-share-root
   data-share-title={title}
+  data-share-label-text={labels.share}
+  data-copy-link-text={labels.copyLink}
   data-copied-text={labels.copied}
 >
   <button
@@ -44,29 +46,44 @@ const { title, labels } = Astro.props;
       const label = root.querySelector<HTMLElement>('[data-share-label]');
       if (!btn || !label) return;
       const title = root.getAttribute('data-share-title') || document.title;
+      const heading = root.getAttribute('data-share-label-text') || 'Share';
+      const copyLinkText = root.getAttribute('data-copy-link-text') || 'Copy link';
       const copiedText = root.getAttribute('data-copied-text') || 'Copied!';
 
       btn.addEventListener('click', async () => {
-        const url = window.location.href;
-        // Prefer the native share sheet (mobile); fall back to copy link.
-        if (navigator.share) {
-          try {
-            await navigator.share({ title, url });
-            return;
-          } catch {
-            // User dismissed the sheet — do nothing.
-            return;
-          }
-        }
+        const canonical = document.querySelector<HTMLLinkElement>('link[rel="canonical"]')?.href;
+        const url = canonical || `${window.location.origin}${window.location.pathname}`;
         try {
-          await navigator.clipboard.writeText(url);
-          const original = label.textContent;
-          label.textContent = copiedText;
-          setTimeout(() => {
-            label.textContent = original;
-          }, 2000);
-        } catch {
-          // Clipboard unavailable — ignore silently.
+          const { openSocialSharePanel } = await import('~/lib/social-share-panel');
+          openSocialSharePanel({
+            surface: 'article',
+            title,
+            url,
+            heading,
+            trigger: btn,
+            labels: {
+              copyLink: copyLinkText,
+              copied: copiedText,
+            },
+            onCopy: () => {
+              const original = label.textContent;
+              label.textContent = copiedText;
+              window.setTimeout(() => {
+                label.textContent = original;
+              }, 2000);
+            },
+          });
+        } catch (_err) {
+          try {
+            await navigator.clipboard.writeText(url);
+            const original = label.textContent;
+            label.textContent = copiedText;
+            window.setTimeout(() => {
+              label.textContent = original;
+            }, 2000);
+          } catch (_copyErr) {
+            // Clipboard unavailable — ignore silently.
+          }
         }
       });
     });

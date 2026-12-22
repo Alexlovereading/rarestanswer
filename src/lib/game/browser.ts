@@ -1051,22 +1051,42 @@ function run(ui: Ui): void {
 
   async function onShare(): Promise<void> {
     const text = currentShareText();
-    const nav = navigator as Navigator & { share?: (data: ShareData) => Promise<void> };
-    if (typeof nav.share === 'function') {
-      try {
-        await nav.share({ title: PLAY.wordmark, text });
-        trackEvent(
-          TRACK.shareResult,
-          shareResultProps({ mode: session.mode, method: 'native_share', score: session.score.total }),
-        );
-        ui.shareStatus.textContent = PLAY.shared;
-        announce(ui, PLAY.shared);
-        return;
-      } catch (err) {
-        if (err instanceof DOMException && err.name === 'AbortError') return;
-      }
+    const url = sharePageUrl(session.origin, session.mode, session.category || undefined);
+    const heading = shareHeading(
+      session.mode,
+      session.roundNumber,
+      session.category ? CATEGORY_LABELS[session.category] : undefined,
+    );
+    try {
+      const { openSocialSharePanel } = await import('../social-share-panel');
+      openSocialSharePanel({
+        surface: 'game_result',
+        title: `${PLAY.wordmark} — ${heading}`,
+        text,
+        url,
+        heading: PLAY.share,
+        trigger: ui.share,
+        labels: { copied: PLAY.copied, close: PLAY.close },
+        onNativeShare: () => {
+          trackEvent(
+            TRACK.shareResult,
+            shareResultProps({
+              mode: session.mode,
+              method: 'native_share',
+              score: session.score.total,
+            }),
+          );
+          ui.shareStatus.textContent = PLAY.shared;
+          announce(ui, PLAY.shared);
+        },
+        onCopy: () => {
+          ui.shareStatus.textContent = PLAY.copied;
+          announce(ui, PLAY.resultCopied);
+        },
+      });
+    } catch {
+      await copyText(text);
     }
-    await copyText(text);
   }
 
   async function copyText(text: string): Promise<void> {
